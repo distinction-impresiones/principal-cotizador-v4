@@ -1429,19 +1429,24 @@ function importExcelCatalog(e) {
       if (!catalogData[cycle]) catalogData[cycle] = {};
       let count = 0;
 
-      const cleanPrice = (val) => {
-        if (typeof val === 'number') return val;
-        if (!val) return 0;
-        const num = parseFloat(String(val).replace(/[$,\s]/g, ''));
-        return isNaN(num) ? 0 : num;
+      const extractNum = (val) => {
+        if (typeof val === 'number' && !isNaN(val)) return val;
+        if (typeof val === 'string') {
+          const clean = val.replace(/[$,\s]/g, '');
+          if (/^\d+(\.\d+)?$/.test(clean)) return parseFloat(clean);
+        }
+        return null;
       };
 
-      wb.SheetNames.forEach(sheetName => {
+      wb.SheetNames.forEach((sheetName, idx) => {
         const sLower = sheetName.toLowerCase();
         let sem = null;
-        if (sLower.includes('1')) sem = '1';
-        else if (sLower.includes('3')) sem = '3';
-        else if (sLower.includes('5')) sem = '5';
+        if (sLower.includes('1') || sLower.includes('prim')) sem = '1';
+        else if (sLower.includes('3') || sLower.includes('terc')) sem = '3';
+        else if (sLower.includes('5') || sLower.includes('quin')) sem = '5';
+        else if (idx === 0) sem = '1';
+        else if (idx === 1) sem = '3';
+        else if (idx === 2) sem = '5';
         if (!sem) return;
 
         if (!catalogData[cycle][sem]) catalogData[cycle][sem] = [];
@@ -1451,35 +1456,47 @@ function importExcelCatalog(e) {
         let seccionActual = 'TRONCO';
 
         rows.forEach(row => {
-          const colA = String(row[0] || '').trim();
-          if (!colA) return;
+          if (!Array.isArray(row)) return;
+          const textos = [];
+          const precios = [];
 
-          const upperA = colA.toUpperCase();
+          row.forEach(cell => {
+            if (cell === '' || cell === null || cell === undefined) return;
+            const num = extractNum(cell);
+            if (num !== null && num > 0) {
+              precios.push(num);
+            } else {
+              const txt = String(cell).trim();
+              if (txt) textos.push(txt);
+            }
+          });
+
+          const titulo = textos.join(' ').trim();
+          if (!titulo) return;
+          const upperT = titulo.toUpperCase();
 
           // Detectar cambio de bloque por banner rojo
-          if (upperA.includes('CAPACITACION')) {
+          if (upperT.includes('CAPACITACION')) {
             seccionActual = 'CAPACITACIONES';
             return;
           }
-          if (upperA.includes('SERIE') || upperA.includes('PROPEDEUTIC')) {
+          if (upperT.includes('SERIE') || upperT.includes('PROPEDEUTIC')) {
             seccionActual = 'SERIES';
             return;
           }
-          if (upperA.includes('SEMESTRE') || upperA === 'B/N' || upperA === 'COLOR') {
+          if (upperT.includes('SEMESTRE') || upperT === 'B/N' || upperT === 'COLOR' || upperT.includes('B/N COLOR')) {
             return;
           }
 
-          // Leer precios en Columna F (índice 5) y Columna G (índice 6)
-          const precioBn = cleanPrice(row[5]);
-          const precioColor = cleanPrice(row[6]);
+          // Debe tener al menos 1 precio numérico en la fila
+          if (precios.length === 0) return;
 
-          if (precioBn === 0 && precioColor === 0) return;
-
+          const precioBn = precios[0];
+          const precioColor = precios.length > 1 ? precios[1] : precios[0];
           const grupo = seccionActual === 'TRONCO' ? 'Tronco Común' : 'Capacitaciones';
 
-          // Si el libro ya existe en ese semestre, solo actualiza precios
           const existente = catalogData[cycle][sem].find(
-            b => b.titulo.toUpperCase() === colA.toUpperCase()
+            b => b.titulo.toUpperCase() === titulo.toUpperCase()
           );
 
           if (existente) {
@@ -1490,7 +1507,7 @@ function importExcelCatalog(e) {
           } else {
             catalogData[cycle][sem].push({
               id: 'bk_' + Math.random().toString(36).slice(2, 8),
-              titulo: colA,
+              titulo: titulo,
               seccion: seccionActual,
               grupo: grupo,
               paginas: 100,
