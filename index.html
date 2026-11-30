@@ -662,20 +662,37 @@
     // =========================================================
     // 2. SEGURIDAD PIN, TEMA Y NAVEGACIÓN
     // =========================================================
-    function unlockApp() {
-      const val = document.getElementById('pinInput').value.trim();
-      if (val === MASTER_PIN) {
-        document.getElementById('lockScreen').style.display = 'none';
-        document.getElementById('pinError').style.display = 'none';
-        document.getElementById('pinInput').value = '';
-        initDashboard();
-      } else {
-        document.getElementById('pinError').style.display = 'block';
-      }
+   let appInitialized = false;
+function unlockApp() {
+  const input = document.getElementById('pinInput');
+  const val = input.value.trim();
+  if (val === MASTER_PIN) {
+    document.getElementById('lockScreen').style.display = 'none';
+    document.getElementById('pinError').style.display = 'none';
+    input.value = '';
+    if (!appInitialized) {
+      appInitialized = true;
+      initDashboard();
+    } else if (typeof renderCatalog === 'function') {
+      renderCatalog();
     }
-    function lockApp() {
-      document.getElementById('lockScreen').style.display = 'flex';
-    }
+  } else {
+    document.getElementById('pinError').style.display = 'block';
+  }
+}
+function lockApp() {
+  if (document.activeElement) document.activeElement.blur();
+  document.querySelectorAll('.modal, .modal-overlay').forEach(m => m.style.display = 'none');
+  const ls = document.getElementById('lockScreen');
+  ls.style.zIndex = '99999';
+  ls.style.display = 'flex';
+  const input = document.getElementById('pinInput');
+  if (input) {
+    input.value = '';
+    setTimeout(() => input.focus(), 50);
+  }
+}
+
     function changeMasterPin() {
       const nuevo = prompt('Ingresa el nuevo PIN Maestro (4 a 6 dígitos):');
       if (nuevo && nuevo.trim().length >= 4) {
@@ -1084,30 +1101,37 @@
     return ['1', '3', '5'];
   }
 
-  function syncCycleSelectorOptions() {
-    const sel = document.getElementById('cycleSelect');
-    if (!sel) return;
-    const prev = sel.value;
-    const keys = Object.keys(catalogData || {}).filter(k => k !== 'activeCycle');
-    if (keys.length) {
-      sel.innerHTML = keys.sort().reverse().map(k => {
-        const label = (catalogData[k] && catalogData[k]._label) ? ` (${catalogData[k]._label})` : (k.endsWith('-01') ? ' (Pares: 2°, 4°, 6°)' : ' (Nones: 1°, 3°, 5°)');
-        return `<option value="${k}">Ciclo ${k}${label}</option>`;
-      }).join('');
-      if (keys.includes(prev)) sel.value = prev;
-      else if (catalogData.activeCycle && keys.includes(catalogData.activeCycle)) sel.value = catalogData.activeCycle;
-    }
+function syncCycleSelectorOptions() {
+  const sel = document.getElementById('cycleSelect');
+  if (!sel) return;
+  const savedLast = localStorage.getItem('distinction_last_cycle');
+  const prev = sel.value;
+  const keys = Object.keys(catalogData || {}).filter(k => k !== 'activeCycle');
+  if (keys.length) {
+    sel.innerHTML = keys.sort().reverse().map(k => {
+      const label = (catalogData[k] && catalogData[k]._label) ? ` (${catalogData[k]._label})` : (k.endsWith('-01') ? ' (Pares: 2°, 4°, 6°)' : ' (Nones: 1°, 3°, 5°)');
+      return `<option value="${k}">Ciclo ${k}${label}</option>`;
+    }).join('');
+    if (savedLast && keys.includes(savedLast)) sel.value = savedLast;
+    else if (catalogData.activeCycle && keys.includes(catalogData.activeCycle)) sel.value = catalogData.activeCycle;
+    else if (keys.includes(prev)) sel.value = prev;
   }
+}
 
-  function onCycleChange() {
-    currentCatFolder = null;
-    closeBookForm();
-    const sel = document.getElementById('cycleSelect');
-    const sems = getCycleSemesters(sel.value);
-    if (!sems.includes(String(currentSemester))) currentSemester = sems.at(0);
-    renderSemesterTabs();
-    renderCatalog();
+function onCycleChange() {
+  currentCatFolder = null;
+  closeBookForm();
+  const sel = document.getElementById('cycleSelect');
+  if (sel && sel.value) {
+    catalogData.activeCycle = sel.value;
+    localStorage.setItem('distinction_last_cycle', sel.value);
+    if (typeof saveLocal === 'function') saveLocal();
   }
+  const sems = getCycleSemesters(sel.value);
+  if (!sems.includes(String(currentSemester))) currentSemester = sems.at(0);
+  renderSemesterTabs();
+  renderCatalog();
+}
 
   function renderSemesterTabs() {
     const sel = document.getElementById('cycleSelect');
@@ -1134,34 +1158,40 @@
     bar.style.display = show ? 'flex' : 'none';
   }
 
-  function confirmCreateCycle() {
-    const yr = document.getElementById('ncYear').value;
-    const term = document.getElementById('ncTerm').value;
-    const extra = document.getElementById('ncLabel').value.trim();
-    const code = `${yr}-${term}`;
-    if (!catalogData[code]) catalogData[code] = {};
-    if (extra) catalogData[code]._label = extra;
-    syncCycleSelectorOptions();
-    document.getElementById('cycleSelect').value = code;
-    document.getElementById('ncLabel').value = '';
-    toggleNewCycleBar(false);
-    onCycleChange();
-  }
+ function confirmCreateCycle() {
+  const yr = document.getElementById('ncYear').value;
+  const term = document.getElementById('ncTerm').value;
+  const extra = document.getElementById('ncLabel').value.trim();
+  const code = `${yr}-${term}`;
+  if (!catalogData[code]) catalogData[code] = {};
+  if (extra) catalogData[code]._label = extra;
+  catalogData.activeCycle = code;
+  localStorage.setItem('distinction_last_cycle', code);
+  syncCycleSelectorOptions();
+  document.getElementById('cycleSelect').value = code;
+  document.getElementById('ncLabel').value = '';
+  toggleNewCycleBar(false);
+  if (typeof saveLocal === 'function') saveLocal();
+  onCycleChange();
+}
 
-  function deleteCurrentCycle() {
-    const sel = document.getElementById('cycleSelect');
-    const code = sel.value;
-    if (!code) return;
-    if (!confirm(`¿Seguro que deseas eliminar por completo el Ciclo ${code} y todos sus libros?`)) return;
-    delete catalogData[code];
-    if (catalogData.activeCycle === code) delete catalogData.activeCycle;
-    if (sel.options.length > 1) {
-      sel.remove(sel.selectedIndex);
-    } else {
-      sel.innerHTML = `<option value="2027-02">Ciclo 2027-02 (Nones: 1°, 3°, 5°)</option><option value="2027-01">Ciclo 2027-01 (Pares: 2°, 4°, 6°)</option>`;
-    }
-    onCycleChange();
+function deleteCurrentCycle() {
+  const sel = document.getElementById('cycleSelect');
+  const code = sel.value;
+  if (!code) return;
+  if (!confirm(`¿Seguro que deseas eliminar por completo el Ciclo ${code} y todos sus libros?`)) return;
+  delete catalogData[code];
+  if (catalogData.activeCycle === code) delete catalogData.activeCycle;
+  if (sel.options.length > 1) {
+    sel.remove(sel.selectedIndex);
+  } else {
+    sel.innerHTML = `<option value="2027-02">Ciclo 2027-02 (Nones: 1°, 3°, 5°)</option><option value="2027-01">Ciclo 2027-01 (Pares: 2°, 4°, 6°)</option>`;
   }
+  localStorage.setItem('distinction_last_cycle', sel.value);
+  if (typeof saveLocal === 'function') saveLocal();
+  onCycleChange();
+}
+
   function enterCatFolder(folder) {
     currentCatFolder = folder;
     closeBookForm();
@@ -1175,76 +1205,269 @@
   }
 
   function openBookForm(bookId = null) {
-    const form = document.getElementById('inlineBookForm');
-    form.style.display = 'block';
-    const grpWrap = document.getElementById('bfGroupWrap');
-    const grpLabel = document.getElementById('bfGroupLabel');
-    if (currentCatFolder === 'CAPACITACIONES') {
-      grpWrap.style.display = 'block';
-      grpLabel.textContent = 'Nombre de la Capacitación (ej. Informática, Contabilidad...)';
-    } else if (currentCatFolder === 'SERIES') {
-      grpWrap.style.display = 'block';
-      grpLabel.textContent = 'Nombre de la Serie (ej. Físico-Matemático, Químico-Biológico...)';
+  const form = document.getElementById('inlineBookForm');
+  form.style.display = 'block';
+  form.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  const grpWrap = document.getElementById('bfGroupWrap');
+  const grpLabel = document.getElementById('bfGroupLabel');
+  if (currentCatFolder === 'CAPACITACIONES') {
+    grpWrap.style.display = 'block';
+    grpLabel.textContent = 'Nombre de la Capacitación (ej. Informática, Contabilidad...)';
+  } else {
+    grpWrap.style.display = 'none';
+  }
+
+  document.getElementById('bfPdfInput').value = '';
+  if (bookId) {
+    const cycle = document.getElementById('cycleSelect').value;
+    const b = (catalogData[cycle]?.[currentSemester] || []).find(x => x.id === bookId);
+    if (!b) return;
+    document.getElementById('bookFormTitle').textContent = '✏️ Editar Libro';
+    document.getElementById('editBookId').value = b.id;
+    document.getElementById('bfTitle').value = b.titulo || '';
+    document.getElementById('bfGroup').value = b.grupo || '';
+    document.getElementById('bfPages').value = b.paginas || 100;
+    document.getElementById('bfPriceBn').value = b.precioBn ?? b.precio ?? 45;
+    document.getElementById('bfPriceColor').value = b.precioColor ?? 95;
+    pendingPdfData = { pdfKey: b.pdfKey || '', pdfName: b.pdfName || '', thumb: b.thumb || '', pages: b.paginas || 100 };
+    document.getElementById('bfPdfStatus').textContent = b.pdfName ? `✅ Vinculado: ${b.pdfName}` : '⚠️ Sin PDF vinculado aún';
+    if (b.pdfKey) {
+      previewLocalBook(b.pdfKey, b.titulo);
     } else {
-      grpWrap.style.display = 'none';
+      document.getElementById('pdfPreviewLabel').textContent = 'Sin PDF vinculado — Selecciona un archivo para previsualizar';
+      document.getElementById('pdfPreviewFrame').src = 'about:blank';
+    }
+  } else {
+    document.getElementById('bookFormTitle').textContent = '➕ Nuevo Libro';
+    document.getElementById('editBookId').value = '';
+    document.getElementById('bfTitle').value = '';
+    document.getElementById('bfGroup').value = '';
+    document.getElementById('bfPages').value = 100;
+    document.getElementById('bfPriceBn').value = 45;
+    document.getElementById('bfPriceColor').value = 95;
+    pendingPdfData = { pdfKey: '', pdfName: '', thumb: '', pages: 0 };
+    document.getElementById('bfPdfStatus').textContent = '';
+    document.getElementById('pdfPreviewLabel').textContent = 'Selecciona un PDF para previsualizar';
+    document.getElementById('pdfPreviewFrame').src = 'about:blank';
+  }
+}
+
+function closeBookForm() {
+  const form = document.getElementById('inlineBookForm');
+  if (form) form.style.display = 'none';
+}
+
+async function handleLocalPdfSelect(e) {
+  const file = e.target.files.item(0);
+  if (!file) return;
+  const statusEl = document.getElementById('bfPdfStatus');
+  statusEl.textContent = '⏳ Cargando en Visor, contando páginas y creando miniatura...';
+
+  const blobUrl = URL.createObjectURL(file);
+  document.getElementById('pdfPreviewLabel').textContent = file.name;
+  document.getElementById('pdfPreviewFrame').src = blobUrl;
+
+  const pdfKey = 'pdf_' + Date.now() + '_' + file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+  await savePdfToIDB(pdfKey, file);
+
+  let numPages = parseInt(document.getElementById('bfPages').value) || 100;
+  let thumbDataUrl = '';
+
+  try {
+    if (window.pdfjsLib) {
+      const arrayBuf = await file.arrayBuffer();
+      const pdfDoc = await pdfjsLib.getDocument({ data: arrayBuf }).promise;
+      numPages = pdfDoc.numPages;
+      document.getElementById('bfPages').value = numPages;
+
+      const page = await pdfDoc.getPage(1);
+      const viewport = page.getViewport({ scale: 0.35 });
+      const canvas = document.createElement('canvas');
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+      await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+      thumbDataUrl = canvas.toDataURL('image/jpeg', 0.72);
+    }
+  } catch (err) {
+    console.warn('No se pudo extraer portada automática:', err);
+  }
+
+  if (!document.getElementById('bfTitle').value.trim()) {
+    document.getElementById('bfTitle').value = file.name.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ');
+  }
+
+  pendingPdfData = { pdfKey, pdfName: file.name, thumb: thumbDataUrl, pages: numPages };
+  statusEl.textContent = `✅ Cotejado: ${file.name} (${numPages} págs. · Portada lista)`;
+}
+
+function saveBookEntry() {
+  const scrollPos = window.scrollY;
+  const cycle = document.getElementById('cycleSelect').value;
+  const title = document.getElementById('bfTitle').value.trim();
+  if (!title) return alert('Escribe el nombre exacto del libro.');
+
+  const seccion = currentCatFolder || 'TRONCO';
+  const grupo = (seccion !== 'TRONCO') ? (document.getElementById('bfGroup').value.trim() || 'Capacitaciones') : 'Tronco Común';
+  const paginas = parseInt(document.getElementById('bfPages').value) || 100;
+  const precioBn = parseFloat(document.getElementById('bfPriceBn').value) || 45;
+  const precioColor = parseFloat(document.getElementById('bfPriceColor').value) || 95;
+  const editId = document.getElementById('editBookId').value;
+
+  if (!catalogData[cycle]) catalogData[cycle] = {};
+  if (!catalogData[cycle][currentSemester]) catalogData[cycle][currentSemester] = [];
+
+  const bookObj = {
+    id: editId || ('bk_' + Date.now()),
+    titulo: title,
+    seccion,
+    grupo,
+    paginas,
+    precioBn,
+    precioColor,
+    pdfKey: pendingPdfData.pdfKey || '',
+    pdfName: pendingPdfData.pdfName || '',
+    thumb: pendingPdfData.thumb || '',
+    verificado: Boolean(pendingPdfData.pdfKey)
+  };
+
+  if (editId) {
+    const idx = catalogData[cycle][currentSemester].findIndex(x => x.id === editId);
+    if (idx !== -1) catalogData[cycle][currentSemester][idx] = bookObj;
+  } else {
+    catalogData[cycle][currentSemester].push(bookObj);
+  }
+
+  if (typeof saveLocal === 'function') saveLocal();
+  closeBookForm();
+  renderCatalog();
+  window.scrollTo(0, scrollPos);
+}
+
+async function previewLocalBook(pdfKey, title) {
+  const file = await getPdfFromIDB(pdfKey);
+  if (!file) return alert('⚠️ Este PDF no está guardado en la memoria local de este navegador. Edita el libro y vuelve a vincular el PDF de tu PC.');
+  const url = URL.createObjectURL(file);
+  document.getElementById('pdfPreviewLabel').textContent = title;
+  document.getElementById('pdfPreviewFrame').src = url;
+}
+
+function deleteBookById(bookId) {
+  const scrollPos = window.scrollY;
+  const cycle = document.getElementById('cycleSelect').value;
+  if (!confirm('¿Eliminar este libro del catálogo?')) return;
+  catalogData[cycle][currentSemester] = (catalogData[cycle][currentSemester] || []).filter(b => b.id !== bookId);
+  if (typeof saveLocal === 'function') saveLocal();
+  renderCatalog();
+  window.scrollTo(0, scrollPos);
+}
+
+ function renderCatalog() {
+  renderSemesterTabs();
+  const cycle = document.getElementById('cycleSelect').value;
+  const sem = String(currentSemester);
+  const allBooks = (catalogData[cycle] && catalogData[cycle][sem]) ? catalogData[cycle][sem] : [];
+  const box = document.getElementById('booksListContainer');
+  const backBtn = document.getElementById('btnCatBack');
+  const headerTitle = document.getElementById('semHeaderTitle');
+
+  let html = `
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px; padding:8px 12px; background:#0f172a; border:1px dashed #3b82f6; border-radius:10px;">
+      <span style="font-size:11px; color:#94a3b8;">Vincular varios PDFs de una carpeta por nombre:</span>
+      <label class="btn btn-sm" style="background:#1e3a8a; color:#93c5fd; border:1px solid #3b82f6; cursor:pointer; margin:0; white-space:nowrap;">
+        📂 Vincular PDFs en Lote
+        <input type="file" accept="application/pdf" multiple style="display:none;" onchange="batchLinkLocalPdfs(event)">
+      </label>
+    </div>
+  `;
+
+  if (!currentCatFolder) {
+    backBtn.style.display = 'none';
+    const troncoBooks = allBooks.filter(b => !b.seccion || b.seccion === 'TRONCO');
+    const capBooks = allBooks.filter(b => b.seccion === 'CAPACITACIONES');
+    headerTitle.textContent = `${sem}° Semestre · Tronco Común (${troncoBooks.length})`;
+
+    if (['3', '4', '5', '6'].includes(sem)) {
+      html += `<div style="display:grid; grid-template-columns:1fr; gap:10px; margin-bottom:14px;">
+        <div onclick="enterCatFolder('CAPACITACIONES')" style="background:linear-gradient(135deg,#1e293b,#0f172a); border:1px solid #3b82f6; border-radius:12px; padding:12px; cursor:pointer; display:flex; align-items:center; justify-content:space-between;">
+          <div>
+            <div style="font-weight:700; font-size:14px; color:#f8fafc;">📁 Capacitaciones</div>
+            <div style="font-size:11px; color:#94a3b8;">${capBooks.length} libro(s) cargado(s)</div>
+          </div>
+          <span style="color:#60a5fa; font-weight:700;">Abrir →</span>
+        </div>
+      </div>`;
     }
 
-    document.getElementById('bfPdfInput').value = '';
-    if (bookId) {
-      const cycle = document.getElementById('cycleSelect').value;
-      const b = (catalogData[cycle]?.[currentSemester] || []).find(x => x.id === bookId);
-      if (!b) return;
-      document.getElementById('bookFormTitle').textContent = '✏️ Editar Libro';
-      document.getElementById('editBookId').value = b.id;
-      document.getElementById('bfTitle').value = b.titulo || '';
-      document.getElementById('bfGroup').value = b.grupo || '';
-      document.getElementById('bfPages').value = b.paginas || 100;
-      document.getElementById('bfPriceBn').value = b.precioBn ?? b.precio ?? 45;
-      document.getElementById('bfPriceColor').value = b.precioColor ?? 95;
-      pendingPdfData = { pdfKey: b.pdfKey || '', pdfName: b.pdfName || '', thumb: b.thumb || '', pages: b.paginas || 100 };
-      document.getElementById('bfPdfStatus').textContent = b.pdfName ? `✅ Vinculado: ${b.pdfName}` : '⚠️ Sin PDF vinculado aún';
-      if (b.pdfKey) previewLocalBook(b.pdfKey, b.titulo);
+    if (!troncoBooks.length) {
+      html += `<p style="color:var(--text-muted); font-size:13px; padding:16px; text-align:center;">Sin materias de Tronco Común en ${sem}° Semestre. Pulsa "➕ Agregar Libro".</p>`;
     } else {
-      document.getElementById('bookFormTitle').textContent = '➕ Nuevo Libro';
-      document.getElementById('editBookId').value = '';
-      document.getElementById('bfTitle').value = '';
-      document.getElementById('bfGroup').value = '';
-      document.getElementById('bfPages').value = 100;
-      document.getElementById('bfPriceBn').value = 45;
-      document.getElementById('bfPriceColor').value = 95;
-      pendingPdfData = { pdfKey: '', pdfName: '', thumb: '', pages: 0 };
-      document.getElementById('bfPdfStatus').textContent = '';
+      html += troncoBooks.map(b => renderBookAdminCard(b)).join('');
+    }
+  } else {
+    backBtn.style.display = 'inline-flex';
+    const folderBooks = allBooks.filter(b => b.seccion === currentCatFolder);
+    headerTitle.textContent = `${sem}° Semestre › Capacitaciones (${folderBooks.length})`;
+
+    if (!folderBooks.length) {
+      html += `<p style="color:var(--text-muted); font-size:13px; padding:16px; text-align:center;">Aún no hay libros en Capacitaciones. Pulsa "➕ Agregar Libro" para cargar uno.</p>`;
+    } else {
+      const groups = {};
+      folderBooks.forEach(b => {
+        const g = b.grupo || 'Capacitaciones';
+        if (!groups[g]) groups[g] = [];
+        groups[g].push(b);
+      });
+      Object.keys(groups).sort().forEach(gName => {
+        html += `<div style="margin-bottom:14px;">
+          <div style="font-size:12px; font-weight:700; color:#38bdf8; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px; padding-left:4px;">📁 ${gName} (${groups[gName].length})</div>
+          ${groups[gName].map(b => renderBookAdminCard(b)).join('')}
+        </div>`;
+      });
     }
   }
 
-  function closeBookForm() {
-    const form = document.getElementById('inlineBookForm');
-    if (form) form.style.display = 'none';
+  box.innerHTML = html;
+}
+
+async function batchLinkLocalPdfs(e) {
+  const files = Array.from(e.target.files || []);
+  if (!files.length) return;
+  const cycle = document.getElementById('cycleSelect').value;
+  const sem = String(currentSemester);
+  const books = (catalogData[cycle] && catalogData[cycle][sem]) ? catalogData[cycle][sem] : [];
+  if (!books.length) {
+    e.target.value = '';
+    return alert('⚠️ No hay libros cargados en este semestre para emparejar.');
   }
 
-  async function handleLocalPdfSelect(e) {
-    const file = e.target.files.item(0);
-    if (!file) return;
-    const statusEl = document.getElementById('bfPdfStatus');
-    statusEl.textContent = '⏳ Cargando en Visor, contando páginas y creando miniatura...';
+  const norm = s => String(s || '')
+    .toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/\.pdf$/i, '')
+    .replace(/\biii\b/g, '3').replace(/\bii\b/g, '2').replace(/\bi\b/g, '1')
+    .replace(/\biv\b/g, '4').replace(/\bv\b/g, '5').replace(/\bvi\b/g, '6')
+    .replace(/[^a-z0-9]/g, '');
 
-    const blobUrl = URL.createObjectURL(file);
-    document.getElementById('pdfPreviewLabel').textContent = file.name;
-    document.getElementById('pdfPreviewFrame').src = blobUrl;
+  let matched = 0;
+  for (const file of files) {
+    const fNorm = norm(file.name);
+    if (!fNorm) continue;
+    const book = books.find(b => {
+      const bNorm = norm(b.titulo);
+      return bNorm === fNorm || (bNorm.length > 5 && (fNorm.includes(bNorm) || bNorm.includes(fNorm)));
+    });
+    if (!book) continue;
 
-    const pdfKey = 'pdf_' + Date.now() + '_' + file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+    const pdfKey = 'pdf_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6) + '_' + file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
     await savePdfToIDB(pdfKey, file);
 
-    let numPages = parseInt(document.getElementById('bfPages').value) || 100;
-    let thumbDataUrl = '';
-
+    let numPages = book.paginas || 100;
+    let thumbDataUrl = book.thumb || '';
     try {
       if (window.pdfjsLib) {
         const arrayBuf = await file.arrayBuffer();
         const pdfDoc = await pdfjsLib.getDocument({ data: arrayBuf }).promise;
         numPages = pdfDoc.numPages;
-        document.getElementById('bfPages').value = numPages;
-
         const page = await pdfDoc.getPage(1);
         const viewport = page.getViewport({ scale: 0.35 });
         const canvas = document.createElement('canvas');
@@ -1254,142 +1477,22 @@
         thumbDataUrl = canvas.toDataURL('image/jpeg', 0.72);
       }
     } catch (err) {
-      console.warn('No se pudo extraer portada automática:', err);
+      console.warn('Error portada lote:', err);
     }
 
-    if (!document.getElementById('bfTitle').value.trim()) {
-      document.getElementById('bfTitle').value = file.name.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ');
-    }
-
-    pendingPdfData = { pdfKey, pdfName: file.name, thumb: thumbDataUrl, pages: numPages };
-    statusEl.textContent = `✅ Cotejado: ${file.name} (${numPages} págs. · Portada lista)`;
+    book.pdfKey = pdfKey;
+    book.pdfName = file.name;
+    book.paginas = numPages;
+    book.thumb = thumbDataUrl;
+    book.verificado = true;
+    matched++;
   }
 
-  function saveBookEntry() {
-    const cycle = document.getElementById('cycleSelect').value;
-    const title = document.getElementById('bfTitle').value.trim();
-    if (!title) return alert('Escribe el nombre exacto del libro.');
-
-    const seccion = currentCatFolder || 'TRONCO';
-    const grupo = (seccion !== 'TRONCO') ? (document.getElementById('bfGroup').value.trim() || 'General') : 'Tronco Común';
-    const paginas = parseInt(document.getElementById('bfPages').value) || 100;
-    const precioBn = parseFloat(document.getElementById('bfPriceBn').value) || 45;
-    const precioColor = parseFloat(document.getElementById('bfPriceColor').value) || 95;
-    const editId = document.getElementById('editBookId').value;
-
-    if (!catalogData[cycle]) catalogData[cycle] = {};
-    if (!catalogData[cycle][currentSemester]) catalogData[cycle][currentSemester] = [];
-
-    const bookObj = {
-      id: editId || ('bk_' + Date.now()),
-      titulo: title,
-      seccion,
-      grupo,
-      paginas,
-      precioBn,
-      precioColor,
-      pdfKey: pendingPdfData.pdfKey || '',
-      pdfName: pendingPdfData.pdfName || '',
-      thumb: pendingPdfData.thumb || '',
-      verificado: Boolean(pendingPdfData.pdfKey)
-    };
-
-    if (editId) {
-      const idx = catalogData[cycle][currentSemester].findIndex(x => x.id === editId);
-      if (idx !== -1) catalogData[cycle][currentSemester][idx] = bookObj;
-    } else {
-      catalogData[cycle][currentSemester].push(bookObj);
-    }
-
-    closeBookForm();
-    renderCatalog();
-  }
-  async function previewLocalBook(pdfKey, title) {
-    const file = await getPdfFromIDB(pdfKey);
-    if (!file) return alert('⚠️ Este PDF no está guardado en la memoria local de este navegador. Edita el libro y vuelve a vincular el PDF de tu PC.');
-    const url = URL.createObjectURL(file);
-    document.getElementById('pdfPreviewLabel').textContent = title;
-    document.getElementById('pdfPreviewFrame').src = url;
-  }
-
-  function deleteBookById(bookId) {
-    const cycle = document.getElementById('cycleSelect').value;
-    if (!confirm('¿Eliminar este libro del catálogo?')) return;
-    catalogData[cycle][currentSemester] = (catalogData[cycle][currentSemester] || []).filter(b => b.id !== bookId);
-    renderCatalog();
-  }
-
-  function renderCatalog() {
-    renderSemesterTabs();
-    const cycle = document.getElementById('cycleSelect').value;
-    const sem = String(currentSemester);
-    const allBooks = (catalogData[cycle] && catalogData[cycle][sem]) ? catalogData[cycle][sem] : [];
-    const box = document.getElementById('booksListContainer');
-    const backBtn = document.getElementById('btnCatBack');
-    const headerTitle = document.getElementById('semHeaderTitle');
-
-    let html = '';
-
-    if (!currentCatFolder) {
-      backBtn.style.display = 'none';
-      const troncoBooks = allBooks.filter(b => !b.seccion || b.seccion === 'TRONCO');
-      const capBooks = allBooks.filter(b => b.seccion === 'CAPACITACIONES');
-      const serBooks = allBooks.filter(b => b.seccion === 'SERIES');
-      headerTitle.textContent = `${sem}° Semestre · Tronco Común (${troncoBooks.length})`;
-
-      if (['3', '4', '5', '6'].includes(sem)) {
-        html += `<div style="display:grid; grid-template-columns:${['5', '6'].includes(sem) ? '1fr 1fr' : '1fr'}; gap:10px; margin-bottom:14px;">
-          <div onclick="enterCatFolder('CAPACITACIONES')" style="background:linear-gradient(135deg,#1e293b,#0f172a); border:1px solid #3b82f6; border-radius:12px; padding:12px; cursor:pointer; display:flex; align-items:center; justify-content:space-between;">
-            <div>
-              <div style="font-weight:700; font-size:14px; color:#f8fafc;">📂 Capacitaciones</div>
-              <div style="font-size:11px; color:#94a3b8;">${capBooks.length} libro(s) cargado(s)</div>
-            </div>
-            <span style="color:#60a5fa; font-weight:700;">Abrir →</span>
-          </div>`;
-        if (['5', '6'].includes(sem)) {
-          html += `
-          <div onclick="enterCatFolder('SERIES')" style="background:linear-gradient(135deg,#1e293b,#0f172a); border:1px solid #8b5cf6; border-radius:12px; padding:12px; cursor:pointer; display:flex; align-items:center; justify-content:space-between;">
-            <div>
-              <div style="font-weight:700; font-size:14px; color:#f8fafc;">📂 Series</div>
-              <div style="font-size:11px; color:#94a3b8;">${serBooks.length} libro(s) cargado(s)</div>
-            </div>
-            <span style="color:#a78bfa; font-weight:700;">Abrir →</span>
-          </div>`;
-        }
-        html += `</div>`;
-      }
-
-      if (!troncoBooks.length) {
-        html += `<p style="color:var(--text-muted); font-size:13px; padding:16px; text-align:center;">Sin materias de Tronco Común en ${sem}° Semestre. Pulsa "➕ Agregar Libro".</p>`;
-      } else {
-        html += troncoBooks.map(b => renderBookAdminCard(b)).join('');
-      }
-    } else {
-      backBtn.style.display = 'inline-flex';
-      const folderBooks = allBooks.filter(b => b.seccion === currentCatFolder);
-      const folderName = currentCatFolder === 'CAPACITACIONES' ? 'Capacitaciones' : 'Series';
-      headerTitle.textContent = `${sem}° Semestre › ${folderName} (${folderBooks.length})`;
-
-      if (!folderBooks.length) {
-        html += `<p style="color:var(--text-muted); font-size:13px; padding:16px; text-align:center;">Aún no hay libros en ${folderName}. Pulsa "➕ Agregar Libro" para cargar uno.</p>`;
-      } else {
-        const groups = {};
-        folderBooks.forEach(b => {
-          const g = b.grupo || 'General';
-          if (!groups[g]) groups[g] = [];
-          groups[g].push(b);
-        });
-        Object.keys(groups).sort().forEach(gName => {
-          html += `<div style="margin-bottom:14px;">
-            <div style="font-size:12px; font-weight:700; color:#38bdf8; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px; padding-left:4px;">📁 ${gName} (${groups[gName].length})</div>
-            ${groups[gName].map(b => renderBookAdminCard(b)).join('')}
-          </div>`;
-        });
-      }
-    }
-
-    box.innerHTML = html;
-  }
+  if (typeof saveLocal === 'function') saveLocal();
+  renderCatalog();
+  e.target.value = '';
+  alert(`✅ ${matched} de ${files.length} PDF(s) vinculados y cotejados automáticamente en ${sem}° Semestre.\n\nRevisa cada uno con el botón verde "👁️ Cotejar".`);
+}
 
   function renderBookAdminCard(b) {
     const thumbHtml = b.thumb
