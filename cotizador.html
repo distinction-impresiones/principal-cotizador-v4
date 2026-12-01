@@ -589,7 +589,7 @@
       </div>
     </div>
 
-    <!-- ========================================================= -->
+       <!-- ========================================================= -->
     <!-- VISTA 5: CIERRE DE PEDIDO (IDENTIFICACIÓN Y ENTREGA)      -->
     <!-- ========================================================= -->
     <div id="viewCheckout" class="view-section">
@@ -607,22 +607,53 @@
         <label>Tu WhatsApp (10 dígitos):</label>
         <input type="tel" id="chkClientPhone" maxlength="10" placeholder="Ej. 9931234567">
 
-        <label>¿Para cuándo necesitas tu pedido?</label>
-        <div class="opt-group" id="chkUrgencyGroup">
-          <div class="opt-btn" onclick="setUrgency('URGENTE', this)">⚡ Urgente (Lo antes posible)</div>
-          <div class="opt-btn active" onclick="setUrgency('HOY', this)">🕒 Hoy mismo</div>
-          <div class="opt-btn" onclick="setUrgency('OTRO_DIA', this)">📅 Para otro día</div>
-        </div>
-        <div id="chkScheduleBox" style="display:none;">
-          <label>¿Qué día o qué hora aproximada pasarías? (opcional):</label>
-          <input type="text" id="chkScheduleNote" placeholder="Ej. Mañana a las 4:00 PM">
+        <div id="chkUrgencySection">
+          <label>¿Para cuándo necesitas tu pedido?</label>
+          <div class="opt-group" id="chkUrgencyGroup">
+            <div class="opt-btn" onclick="setUrgency('URGENTE', this)">⚡ Urgente (Lo antes posible)</div>
+            <div class="opt-btn active" onclick="setUrgency('HOY', this)">🕒 Hoy mismo</div>
+            <div class="opt-btn" onclick="setUrgency('OTRO_DIA', this)">📅 Para otro día</div>
+          </div>
+          <div id="chkScheduleBox" style="display:none;">
+            <label>¿Qué día o qué hora aproximada pasarías? (opcional):</label>
+            <input type="text" id="chkScheduleNote" placeholder="Ej. Mañana a las 4:00 PM">
+          </div>
         </div>
 
         <button class="btn btn-success" style="width:100%; padding:14px; font-size:15px; margin-top:8px;" id="btnFinalSend" onclick="submitFinalOrder()">
-          🚀 Enviar Pedido y Abrir WhatsApp
+          ✅ Enviar Pedido
         </button>
       </div>
     </div>
+
+    <!-- MODAL FLOTANTE DE PEDIDO REALIZADO CON ÉXITO -->
+    <div id="orderSuccessModal" style="display:none; position:fixed; inset:0; background:rgba(6,9,17,0.88); backdrop-filter:blur(5px); z-index:9999; align-items:center; justify-content:center; padding:16px;">
+      <div style="background:#111827; border:1px solid #334155; border-radius:20px; max-width:440px; width:100%; padding:26px 20px; text-align:center; box-shadow:0 20px 50px rgba(0,0,0,0.75); animation:fadeIn 0.25s ease;">
+        <div style="width:74px; height:74px; border-radius:50%; background:rgba(16,185,129,0.16); border:3px solid #10b981; margin:0 auto 14px; display:flex; align-items:center; justify-content:center; box-shadow:0 0 25px rgba(16,185,129,0.35);">
+          <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+        </div>
+        <h3 style="font-size:20px; color:#f8fafc; margin-bottom:4px;">¡Pedido realizado con éxito!</h3>
+        <div id="successFolioBadge" style="display:inline-block; background:rgba(59,130,246,0.18); color:#60a5fa; border:1px solid rgba(59,130,246,0.35); font-weight:800; font-size:13px; padding:4px 12px; border-radius:999px; margin-bottom:12px;">Folio #DI-0000</div>
+        <p style="font-size:13px; color:#cbd5e1; line-height:1.5; margin-bottom:18px;">
+          Nos pondremos en contacto en un momento con usted por WhatsApp para confirmar y agendar su entrega. <strong>¡Gracias por su preferencia!</strong>
+        </p>
+
+        <button class="btn btn-success" style="width:100%; padding:14px; font-size:15px; font-weight:800; margin-bottom:10px; box-shadow:0 6px 20px rgba(16,185,129,0.3);" onclick="downloadOrderReceiptPng()">
+          📄 Descargar Nota de Pedido
+        </button>
+
+        <button class="btn btn-primary" style="width:100%; padding:12px; font-size:14px; margin-bottom:14px;" onclick="closeSuccessAndGoHome()">
+          🏠 Regresar al Menú Principal
+        </button>
+
+        <a id="successOptionalWaLink" href="#" target="_blank" style="display:inline-flex; align-items:center; gap:5px; font-size:12px; color:#94a3b8; text-decoration:none; padding:6px 10px; border-radius:8px; background:rgba(255,255,255,0.04);">
+          💬 ¿Tienes alguna duda? Escríbenos por WhatsApp (Opcional)
+        </a>
+      </div>
+    </div>
+
 
   </div> <!-- Fin .container -->
   <script>
@@ -824,7 +855,7 @@
       renderCobatabBooks();
     }
 
-    function renderCobatabBooks() {
+        function renderCobatabBooks() {
       initCobatabSelector();
       const sem = document.getElementById('cobSemestre').value;
       const box = document.getElementById('cobBooksList');
@@ -841,28 +872,17 @@
 
         const troncoBooks = allBooks.filter(b => !b.seccion || b.seccion === 'TRONCO');
         const capBooks = allBooks.filter(b => b.seccion === 'CAPACITACIONES');
-        const serBooks = allBooks.filter(b => b.seccion === 'SERIES');
 
-        if (['3', '4', '5', '6'].includes(sem)) {
-          html += `<div style="display:grid; grid-template-columns:${['5', '6'].includes(sem) ? '1fr 1fr' : '1fr'}; gap:10px; margin-bottom:14px;">
+        if (['3', '4', '5', '6'].includes(sem) && capBooks.length > 0) {
+          html += `<div style="display:grid; grid-template-columns:1fr; gap:10px; margin-bottom:14px;">
             <div onclick="enterCobFolder('CAPACITACIONES')" style="background:linear-gradient(135deg,#1e3a8a,#0f172a); border:1px solid #3b82f6; border-radius:12px; padding:12px; cursor:pointer; display:flex; align-items:center; justify-content:space-between;">
               <div>
-                <div style="font-weight:700; font-size:13px; color:#f8fafc;">📂 Capacitaciones</div>
+                <div style="font-weight:700; font-size:13px; color:#f8fafc;">📁 Capacitaciones</div>
                 <div style="font-size:11px; color:#93c5fd;">${capBooks.length} guía(s)</div>
               </div>
-              <span style="color:#60a5fa; font-weight:700;">Ver →</span>
-            </div>`;
-          if (['5', '6'].includes(sem)) {
-            html += `
-            <div onclick="enterCobFolder('SERIES')" style="background:linear-gradient(135deg,#4c1d95,#0f172a); border:1px solid #8b5cf6; border-radius:12px; padding:12px; cursor:pointer; display:flex; align-items:center; justify-content:space-between;">
-              <div>
-                <div style="font-weight:700; font-size:13px; color:#f8fafc;">📂 Series</div>
-                <div style="font-size:11px; color:#c4b5fd;">${serBooks.length} guía(s)</div>
-              </div>
-              <span style="color:#a78bfa; font-weight:700;">Ver →</span>
-            </div>`;
-          }
-          html += `</div>`;
+              <span style="color:#60a5fa; font-weight:700;">Ver ➔</span>
+            </div>
+          </div>`;
         }
 
         if (!troncoBooks.length) {
@@ -872,9 +892,9 @@
         }
       } else {
         backBtn.style.display = 'inline-flex';
-        const folderName = cobCurrentFolder === 'CAPACITACIONES' ? 'Capacitaciones' : 'Series';
+        const folderName = 'Capacitaciones';
         crumb.textContent = `${sem}° Semestre › ${folderName}`;
-        const folderBooks = allBooks.filter(b => b.seccion === cobCurrentFolder);
+        const folderBooks = allBooks.filter(b => b.seccion === 'CAPACITACIONES');
 
         if (!folderBooks.length) {
           html += `<p style="color:var(--muted); font-size:13px; padding:10px; text-align:center;">No hay libros publicados en ${folderName} aún.</p>`;
@@ -913,7 +933,7 @@
           ${thumbHtml}
           <div style="flex:1; min-width:0;">
             <div style="font-weight:700; font-size:13px; color:var(--text); line-height:1.3;">${b.titulo}</div>
-            <div style="font-size:11px; color:var(--muted); margin:3px 0 7px;">${b.paginas || 100} págs. · Portada color + engargolado</div>
+            <div style="font-size:11px; color:var(--muted); margin:3px 0 7px;">${b.paginas || 100} págs. • Portada color + engargolado</div>
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
               <button type="button" onclick="toggleCobBook('${b.id}', 'BN')" style="flex:1; min-width:105px; padding:6px 8px; border-radius:8px; border:1px solid ${isBn ? '#3b82f6' : '#334155'}; background:${isBn ? '#2563eb' : '#0f172a'}; color:#fff; font-size:11px; font-weight:700; cursor:pointer;">
                 ${isBn ? '✓ ' : ''}B/N $${pBn.toFixed(2)}
@@ -923,7 +943,8 @@
               </button>
             </div>
           </div>
-        </div>`;
+        </div>
+      `;
     }
 
     function calcCobatabTotal() {
@@ -939,6 +960,7 @@
       document.getElementById('cobTotal').textContent = `$${sum.toFixed(2)}`;
       return sum;
     }
+
 
     // =========================================================
     // 4. SECCIÓN 2.1: DOCUMENTOS PDF Y TRÁMITES DINÁMICOS
@@ -1396,27 +1418,26 @@
       document.getElementById('chkScheduleBox').style.display = val === 'OTRO_DIA' ? 'block' : 'none';
     }
 
-    function prepareCheckout(tipo) {
-         let resumen = '', total = 0, catBandeja = tipo, paginas = 0, librosPedido = [];
+        function prepareCheckout(tipo) {
+      let resumen = '', total = 0, catBandeja = tipo, paginas = 0, librosPedido = [], semCob = '', grpCob = '';
 
-    if (tipo === 'COBATAB') {
-      const entries = Object.values(cobCart);
-      if (!entries.length) return alert('Selecciona al menos un libro (B/N o Color).');
-      const sem = document.getElementById('cobSemestre').value;
-      const grp = document.getElementById('cobGrupo').value.trim();
-      total = calcCobatabTotal();
-      paginas = entries.reduce((s, item) => s + (parseInt(item.book.paginas) || 0), 0);
-      librosPedido = entries.map(item => ({
-        titulo: item.book.titulo,
-        modo: item.modo,
-        paginas: parseInt(item.book.paginas) || 100,
-        pdfKey: item.book.pdfKey || '',
-        precio: item.modo === 'COLOR' ? parseFloat(item.book.precioColor ?? 95) : parseFloat(item.book.precioBn ?? item.book.precio ?? 45)
-      }));
-      resumen = `📚 Libros COBATAB (${sem}° Semestre${grp ? ' · Grupo ' + grp : ''}):\n` +
-        librosPedido.map(bk => `• ${bk.titulo} [${bk.modo === 'COLOR' ? 'Todo Color' : 'B/N + Portada Color'}] ($${bk.precio.toFixed(2)})`).join('\n');
-    } else if (tipo === 'DOCUMENTO') {
-
+      if (tipo === 'COBATAB') {
+        const entries = Object.values(cobCart);
+        if (!entries.length) return alert('Selecciona al menos un libro (B/N o Color).');
+        semCob = document.getElementById('cobSemestre').value;
+        grpCob = document.getElementById('cobGrupo').value.trim();
+        total = calcCobatabTotal();
+        paginas = entries.reduce((s, item) => s + (parseInt(item.book.paginas) || 0), 0);
+        librosPedido = entries.map(item => ({
+          titulo: item.book.titulo,
+          modo: item.modo,
+          paginas: parseInt(item.book.paginas) || 100,
+          pdfKey: item.book.pdfKey || '',
+          precio: item.modo === 'COLOR' ? parseFloat(item.book.precioColor ?? 95) : parseFloat(item.book.precioBn ?? item.book.precio ?? 45)
+        }));
+        resumen = `📚 Libros COBATAB (${semCob}° Semestre${grpCob ? ' • Grupo ' + grpCob : ''}):\n` +
+          librosPedido.map(bk => `• ${bk.titulo} [${bk.modo === 'COLOR' ? 'Todo Color' : 'B/N + Portada Color'}] ($${bk.precio.toFixed(2)})`).join('\n');
+      } else if (tipo === 'DOCUMENTO') {
         if (!state.docFile) return alert('Por favor sube tu archivo PDF primero.');
         catBandeja = 'DOCUMENTOS';
         paginas = state.docPages;
@@ -1449,87 +1470,263 @@
         resumen = `📖 Trabajos Extensos / Libros (${paginas} págs. totales):\n` + state.extFiles.map(f => `• ${f.name} (${f.pages} págs.)`).join('\n') + `\n• ${state.extSides} | ${state.extColor} | Engargolado: ${state.extBind}`;
       }
 
-      state.pendingCheckout = { tipo, catBandeja, resumen, total, paginas, libros: librosPedido };
+      state.pendingCheckout = { tipo, catBandeja, resumen, total, paginas, libros: librosPedido, semestre: semCob, grupo: grpCob };
       document.getElementById('checkoutSummaryBox').textContent = `${resumen}\n\n💰 Total: ${total > 0 ? '$' + total.toFixed(2) + ' MXN' : 'Por cotizar'}`;
-      document.getElementById('checkoutAnticipoWarn').style.display = (total >= (tarifas.operacion.minAnticipo || 150)) ? 'block' : 'none';
+
+      const isCob = tipo === 'COBATAB';
+      const warnEl = document.getElementById('checkoutAnticipoWarn');
+      const urgEl = document.getElementById('chkUrgencySection');
+      if (warnEl) warnEl.style.display = (!isCob && total >= (tarifas.operacion.minAnticipo || 150)) ? 'block' : 'none';
+      if (urgEl) urgEl.style.display = isCob ? 'none' : 'block';
+
       openView('viewCheckout');
     }
-     async function submitFinalOrder() {
-    const nombre = document.getElementById('chkClientName').value.trim();
-    const phone = document.getElementById('chkClientPhone').value.replace(/\D/g, '');
-    if (!nombre || phone.length < 10) return alert('Por favor ingresa tu nombre y WhatsApp a 10 dígitos.');
 
-    localStorage.setItem('di_client_name', nombre);
-    localStorage.setItem('di_client_phone', phone);
+         let lastCompletedOrder = null;
 
-    const btn = document.getElementById('btnFinalSend');
-    btn.disabled = true;
-    btn.textContent = '⏳ Generando folio y enviando...';
+    async function submitFinalOrder() {
+      const nombre = document.getElementById('chkClientName').value.trim();
+      const phone = document.getElementById('chkClientPhone').value.replace(/\D/g, '');
+      if (!nombre || phone.length < 10) return alert('Por favor ingresa tu nombre y WhatsApp a 10 dígitos.');
 
-    try {
-      const folio = '#DI-' + Math.floor(1000 + Math.random() * 9000);
-      const ck = state.pendingCheckout;
+      localStorage.setItem('di_client_name', nombre);
+      localStorage.setItem('di_client_phone', phone);
 
-      // Detectar si el cliente seleccionó archivos para avisar en WhatsApp
-      let adjuntoNota = '';
-      if (ck.tipo === 'DOCUMENTO' && state.docFile) {
-        adjuntoNota = `Archivo listo para chat: ${state.docFile.name}`;
-      } else if (ck.tipo === 'TRAMITE') {
-        const f = document.getElementById('tramiteFileInput').files.item(0);
-        if (f) adjuntoNota = `Archivo listo para chat: ${f.name}`;
-      } else if (ck.tipo === 'IMAGEN' && state.imgItems.length) {
-        adjuntoNota = `${state.imgItems.length} imagen(es) lista(s) para enviar por chat`;
-      } else if (ck.tipo === 'STICKER' && state.stkItems.length) {
-        adjuntoNota = `${state.stkItems.length} diseño(s) de sticker listo(s) para enviar por chat`;
-      } else if (ck.tipo === 'EXTENSO' && state.extFiles.length) {
-        adjuntoNota = `${state.extFiles.length} archivo(s) extenso(s) listo(s) para enviar por chat`;
+      const btn = document.getElementById('btnFinalSend');
+      btn.disabled = true;
+      btn.textContent = '⏳ Generando folio y enviando...';
+
+      try {
+        const folio = '#DI-' + Math.floor(1000 + Math.random() * 9000);
+        const ck = state.pendingCheckout;
+        const isCob = ck.tipo === 'COBATAB';
+
+        let adjuntoNota = '';
+        if (ck.tipo === 'DOCUMENTO' && state.docFile) {
+          adjuntoNota = `Archivo listo para chat: ${state.docFile.name}`;
+        } else if (ck.tipo === 'TRAMITE') {
+          const f = document.getElementById('tramiteFileInput').files.item(0);
+          if (f) adjuntoNota = `Archivo listo para chat: ${f.name}`;
+        } else if (ck.tipo === 'IMAGEN' && state.imgItems.length) {
+          adjuntoNota = `${state.imgItems.length} imagen(es) lista(s) para enviar por chat`;
+        } else if (ck.tipo === 'STICKER' && state.stkItems.length) {
+          adjuntoNota = `${state.stkItems.length} diseño(s) de sticker listo(s) para enviar por chat`;
+        } else if (ck.tipo === 'EXTENSO' && state.extFiles.length) {
+          adjuntoNota = `${state.extFiles.length} archivo(s) extenso(s) listo(s) para enviar por chat`;
+        }
+
+        const urgMap = {
+          URGENTE: '⚡ Urgente',
+          HOY: '🕒 Hoy mismo',
+          OTRO_DIA: '📅 Otro día: ' + (document.getElementById('chkScheduleNote').value.trim() || 'Sin fecha fija')
+        };
+
+        const payload = {
+          libros: ck.libros || [],
+          folio,
+          cliente: nombre,
+          telefono: phone,
+          categoria: ck.catBandeja,
+          semestre: ck.semestre || '',
+          grupo: ck.grupo || '',
+          resumen: ck.resumen,
+          total: ck.total,
+          paginas: ck.paginas,
+          urgencia: isCob ? 'ESCOLAR' : state.urgency,
+          urgenciaText: isCob ? 'Entrega escolar agendada' : urgMap[state.urgency],
+          pdfUrl: '',
+          notaArchivo: adjuntoNota,
+          timestamp: Date.now()
+        };
+
+        await db.ref('pedidos_web').push(payload);
+
+        lastCompletedOrder = {
+          ...payload,
+          fechaTexto: new Date().toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+        };
+
+        const shopWa = (brandConfig.whatsapp || '529931234567').replace(/\D/g, '');
+        const msg = encodeURIComponent(
+          `Hola ${brandConfig.nombre || 'Distinction Impresiones'}, acabo de realizar mi pedido *${folio}* a nombre de *${nombre}* (${ck.total > 0 ? '$' + ck.total.toFixed(2) + ' MXN' : 'Por cotizar'}).`
+        );
+
+        document.getElementById('successFolioBadge').textContent = `Folio ${folio}`;
+        const waLink = document.getElementById('successOptionalWaLink');
+        if (waLink) waLink.href = `https://wa.me{shopWa}?text=${msg}`;
+
+        const modal = document.getElementById('orderSuccessModal');
+        if (modal) modal.style.display = 'flex';
+      } catch (err) {
+        alert('⚠️ Ocurrió un error al subir el pedido. Verifica tu conexión e intenta de nuevo.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '✅ Enviar Pedido';
+      }
+    }
+
+    function closeSuccessAndGoHome() {
+      const modal = document.getElementById('orderSuccessModal');
+      if (modal) modal.style.display = 'none';
+      if (state.pendingCheckout?.tipo === 'COBATAB') {
+        cobCart = {};
+        if (typeof renderCobatabBooks === 'function') renderCobatabBooks();
+      }
+      state.pendingCheckout = null;
+      openView('viewHome');
+    }
+
+    async function downloadOrderReceiptPng() {
+      if (!lastCompletedOrder) return;
+      const ord = lastCompletedOrder;
+      const books = Array.isArray(ord.libros) && ord.libros.length ? ord.libros : [];
+      const linesExtra = !books.length ? String(ord.resumen || '').split('\n') : [];
+
+      const rowHeight = 36;
+      const itemsCount = books.length || linesExtra.length;
+      const canvasW = 720;
+      const canvasH = Math.max(540, 340 + itemsCount * rowHeight + 130);
+
+      const canvas = document.createElement('canvas');
+      canvas.width = canvasW;
+      canvas.height = canvasH;
+      const ctx = canvas.getContext('2d');
+
+      // Fondo blanco limpio tipo nota oficial
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvasW, canvasH);
+
+      // Encabezado oscuro elegante
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, canvasW, 130);
+
+      // Intentar dibujar logo oficial si existe
+      let textStartX = 32;
+      if (brandConfig.logoUrl) {
+        try {
+          const img = await new Promise((resolve, reject) => {
+            const i = new Image();
+            i.crossOrigin = 'anonymous';
+            i.onload = () => resolve(i);
+            i.onerror = reject;
+            i.src = brandConfig.logoUrl;
+          });
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(68, 65, 36, 0, Math.PI * 2);
+          ctx.clip();
+          ctx.drawImage(img, 32, 29, 72, 72);
+          ctx.restore();
+          textStartX = 120;
+        } catch (e) {}
       }
 
-      const urgMap = {
-        URGENTE: '⚡ Urgente',
-        HOY: '🕒 Hoy mismo',
-        OTRO_DIA: '📅 Otro día: ' + (document.getElementById('chkScheduleNote').value.trim() || 'Sin fecha fija')
-      };
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 24px sans-serif';
+      ctx.fillText(brandConfig.nombre || 'DISTINCTION IMPRESIONES', textStartX, 60);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '14px sans-serif';
+      ctx.fillText('Comprobante Oficial de Pedido Web', textStartX, 86);
 
-      const payload = {
-        libros: ck.libros || [],
-        folio,
-        cliente: nombre,
-        telefono: phone,
-        categoria: ck.catBandeja,
-        resumen: ck.resumen,
-        total: ck.total,
-        paginas: ck.paginas,
-        urgencia: state.urgency,
-        urgenciaText: urgMap[state.urgency],
-        pdfUrl: '',
-        notaArchivo: adjuntoNota,
-        timestamp: Date.now()
-      };
+      // Folio a la derecha
+      ctx.fillStyle = '#10b981';
+      ctx.font = 'bold 22px sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(ord.folio, canvasW - 32, 60);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '13px sans-serif';
+      ctx.fillText(ord.fechaTexto || '', canvasW - 32, 86);
+      ctx.textAlign = 'left';
 
-      await db.ref('pedidos_web').push(payload);
+      // Datos del cliente
+      let y = 165;
+      ctx.fillStyle = '#f1f5f9';
+      ctx.fillRect(28, y - 24, canvasW - 56, 86);
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 16px sans-serif';
+      ctx.fillText(`Cliente: ${ord.cliente}`, 44, y);
+      ctx.font = '14px sans-serif';
+      ctx.fillStyle = '#334155';
+      ctx.fillText(`WhatsApp: ${ord.telefono}`, 44, y + 24);
+      const semGrpText = (ord.semestre || ord.grupo)
+        ? `COBATAB: ${ord.semestre ? ord.semestre + '° Semestre' : ''} ${ord.grupo ? '• Grupo ' + ord.grupo : ''}`
+        : `Servicio: ${ord.categoria}`;
+      ctx.fillText(semGrpText, 44, y + 48);
 
-      const shopWa = (brandConfig.whatsapp || '529931234567').replace(/\D/g, '');
-      const msg = encodeURIComponent(
-        `*NUEVO PEDIDO WEB - ${brandConfig.nombre}*\n` +
-        `*Folio:* ${folio}\n` +
-        `*Cliente:* ${nombre} (${phone})\n` +
-        `*Entrega:* ${urgMap[state.urgency]}\n\n` +
-        `${ck.resumen}\n\n` +
-        `*Total:* ${ck.total > 0 ? '$' + ck.total.toFixed(2) + ' MXN' : 'Por cotizar'}\n` +
-        (adjuntoNota ? `*Adjunto:* ${adjuntoNota} (Te lo envío aquí en el chat)` : '')
-      );
+      // Encabezado de tabla
+      y += 92;
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(28, y - 22, canvasW - 56, 32);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.fillText('DETALLE DEL PEDIDO', 42, y - 2);
+      ctx.textAlign = 'right';
+      ctx.fillText('IMPORTE', canvasW - 42, y - 2);
+      ctx.textAlign = 'left';
 
-      alert(`✅ ¡Pedido ${folio} registrado con éxito! Ahora se abrirá WhatsApp para confirmar.`);
-      window.open(`https://wa.me/{shopWa}?text=${msg}`, '_blank');
-      openView('viewHome');
-    } catch (err) {
-      alert('⚠️ Ocurrió un error al subir el pedido. Verifica tu conexión e intenta de nuevo.');
-    } finally {
-      btn.disabled = false;
-      btn.textContent = '🚀 Enviar Pedido y Abrir WhatsApp';
-  }
+      y += 28;
+      if (books.length) {
+        books.forEach((bk, idx) => {
+          if (idx % 2 === 1) {
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(28, y - 20, canvasW - 56, rowHeight);
+          }
+          const isColor = bk.modo === 'COLOR';
+          ctx.fillStyle = '#0f172a';
+          ctx.font = 'bold 13px sans-serif';
+          const shortTitle = bk.titulo.length > 42 ? bk.titulo.slice(0, 40) + '...' : bk.titulo;
+          ctx.fillText(`${idx + 1}. ${shortTitle}`, 42, y);
+
+          ctx.fillStyle = isColor ? '#7e22ce' : '#0369a1';
+          ctx.font = '11px sans-serif';
+          ctx.fillText(isColor ? 'Todo Color' : 'B/N + Portada Color', 60, y + 14);
+
+          ctx.fillStyle = '#0f172a';
+          ctx.font = 'bold 14px sans-serif';
+          ctx.textAlign = 'right';
+          ctx.fillText(`$${(parseFloat(bk.precio) || 0).toFixed(2)}`, canvasW - 42, y + 5);
+          ctx.textAlign = 'left';
+          y += rowHeight;
+        });
+      } else {
+        linesExtra.forEach(ln => {
+          ctx.fillStyle = '#1e293b';
+          ctx.font = '13px sans-serif';
+          ctx.fillText(ln.slice(0, 75), 42, y);
+          y += 28;
+        });
+      }
+
+      // Total
+      y += 14;
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.beginPath();
+      ctx.moveTo(28, y);
+      ctx.lineTo(canvasW - 28, y);
+      ctx.stroke();
+
+      y += 34;
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 20px sans-serif';
+      ctx.fillText('TOTAL A PAGAR:', 42, y);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#059669';
+      ctx.fillText(ord.total > 0 ? `$${ord.total.toFixed(2)} MXN` : 'Por cotizar', canvasW - 42, y);
+      ctx.textAlign = 'left';
+
+      // Pie de nota
+      y += 36;
+      ctx.fillStyle = '#64748b';
+      ctx.font = '12px sans-serif';
+      ctx.fillText('• Nos pondremos en contacto contigo por WhatsApp para confirmar y agendar tu entrega.', 42, y);
+      ctx.fillText('• Conserva esta nota como comprobante de tu solicitud.', 42, y + 18);
+
+      const link = document.createElement('a');
+      link.download = `Nota_${ord.folio.replace('#', '')}_Distinction.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
     }
+
   </script>
 </body>
 </html>

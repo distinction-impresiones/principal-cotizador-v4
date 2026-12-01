@@ -216,53 +216,42 @@
     <!-- PESTAÑA 1: PRODUCCIÓN Y TALLER -->
     <div id="tabProd" class="tab-content active">
       <div class="panel">
-        <div class="panel-header">
-          <div class="panel-title">🖨️ Monitor de Flota de Impresoras</div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <span class="badge" style="background:rgba(245,158,11,0.15); color:#fbbf24;" id="queueSheetsSummary">📋 Hojas en cola: 0</span>
-            <button class="btn btn-primary btn-sm" onclick="openManualOrderModal()">➕ Nuevo Pedido Mostrador</button>
-          </div>
-        </div>
-        <div class="fleet-grid">
-          <div class="printer-card">
-            <div class="printer-top"><span>🖨️ HP PageWide Pro 477</span><span class="tag-heavy">Trabajo Arduo</span></div>
-            <p style="font-size:12px; color:#34d399;">✅ Disponible / Alta velocidad</p>
-          </div>
-          <div class="printer-card">
-            <div class="printer-top"><span>🖨️ HP OfficeJet Pro X476</span><span class="tag-heavy">Trabajo Arduo</span></div>
-            <p style="font-size:12px; color:#34d399;">✅ Disponible / Libros y Volumen</p>
-          </div>
-          <div class="printer-card">
-            <div class="printer-top"><span>🖨️ HP OfficeJet Pro 7740</span><span class="tag-light">Tabloide / Apoyo</span></div>
-            <p style="font-size:12px; color:#34d399;">✅ Disponible / Tabloide y Color</p>
-          </div>
-          <div class="printer-card">
-            <div class="printer-top"><span>🖨️ Brother MFC-J6940DW</span><span class="tag-light">Tabloide / Apoyo</span></div>
-            <p style="font-size:12px; color:#34d399;">✅ Disponible / Adhesivos y Color</p>
-          </div>
+             <div class="panel-header">
+        <div class="panel-title">🖨️ Monitor de Flota de Impresoras <span style="font-size:11px; color:var(--text-muted); font-weight:400;">(Descanso sugerido: 10 min cada 3 libros)</span></div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <span class="badge" style="background:rgba(245,158,11,0.15); color:#fbbf24;" id="queueSheetSummary">📄 Hojas en cola: 0</span>
+          <button class="btn btn-sm" style="background:rgba(56,189,248,0.15); color:#38bdf8; border:1px solid rgba(56,189,248,0.3);" onclick="addPrinterPrompt()">+ Agregar Impresora</button>
+          <button class="btn btn-primary btn-sm" onclick="openManualOrderModal()">➕ Nuevo Pedido Mostrador</button>
         </div>
       </div>
+      <div id="printerFleetGrid" class="fleet-grid"></div>
+
 
       <div class="panel">
-        <div class="panel-header">
-          <div class="panel-title">📋 Cola de Producción Activa (Orden FIFO + Sello Distinction)</div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <select id="filterProdCat" onchange="renderProductionQueue()" style="width:auto;">
-              <option value="ALL">Todas las categorías</option>
-              <option value="COBATAB">📚 Libros COBATAB</option>
-              <option value="EXTENSO">📖 Trabajos Extensos</option>
-              <option value="DOCUMENTO">📄 Documentos</option>
-              <option value="IMAGEN_STICKER">🏷️ Stickers / Imágenes</option>
-            </select>
-            <select id="filterProdStatus" onchange="renderProductionQueue()" style="width:auto;">
-              <option value="EN_PROCESO">En Proceso (Sin Entregar)</option>
-              <option value="LISTO">Listos para Entregar</option>
-            </select>
+            <div class="panel-header" style="flex-wrap:wrap; gap:10px;">
+        <div class="panel-title">⚙️ Cola de Producción y Entrega</div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <div style="display:flex; background:rgba(15,23,42,0.8); border:1px solid var(--border); border-radius:8px; padding:3px;">
+            <button id="btnModeTaller" class="btn btn-primary btn-sm" style="padding:5px 10px;" onclick="setWorkMode('TALLER')">🏭 Modo Taller</button>
+            <button id="btnModeEntrega" class="btn btn-sm" style="padding:5px 10px; background:transparent; color:var(--text-muted);" onclick="setWorkMode('ENTREGA')">🎒 Modo Entrega (Prepa)</button>
           </div>
+          <select id="filterProdCat" onchange="renderProductionQueue()" style="width:auto; font-size:12px;">
+            <option value="ALL">Todas las categorías</option>
+            <option value="COBATAB">📚 Libros COBATAB</option>
+            <option value="EXTENSO">📖 Trabajos Extensos</option>
+            <option value="DOCUMENTO">📄 Documentos</option>
+            <option value="IMAGEN_STICKER">🎨 Stickers / Imágenes</option>
+          </select>
+          <select id="filterProdStatus" onchange="renderProductionQueue()" style="width:auto; font-size:12px;">
+            <option value="EN_PROCESO">En Proceso (Sin Entregar)</option>
+            <option value="LISTO">Listos para Entregar</option>
+          </select>
         </div>
-        <div style="margin-bottom:14px;">
-          <input type="text" id="searchProd" placeholder="🔍 Buscar por cliente, folio (#DI-...), semestre o grupo..." onkeyup="renderProductionQueue()">
-        </div>
+      </div>
+      <div style="margin-bottom:14px;">
+        <input type="text" id="searchProd" placeholder="🔍 Buscar por cliente, folio (#DI-...), semestre, grupo, teléfono o nota..." onkeyup="renderProductionQueue()">
+      </div>
+
         <div id="productionList">
           <p style="text-align:center; color:var(--text-muted); padding:24px;">No hay pedidos activos en cola.</p>
         </div>
@@ -829,7 +818,7 @@ function lockApp() {
             <p style="font-size:13px; color:var(--text-muted); white-space:pre-line;">${o.resumen || ''}</p>
             <div class="order-actions">
               ${pdfBtn}
-              ${waPhone ? `<a href="https://wa.me/{waPhone}?text=${waMsg}" target="_blank" class="btn btn-sm">💬 WhatsApp Cliente</a>` : ''}
+              ${waPhone ? `<a href="https://wa.me/${waPhone}?text=${waMsg}" target="_blank" class="btn btn-sm">💬 WhatsApp Cliente</a>` : ''}
               <button class="btn btn-primary btn-sm" onclick="acceptWebOrder('${o._key}', false)">🏭 Pasar a Producción</button>
               <button class="btn btn-success btn-sm" onclick="acceptWebOrder('${o._key}', true)">✅ Cobrar Directo</button>
               <button class="btn btn-danger btn-sm" onclick="deleteWebOrder('${o._key}')">🗑️ Descartar</button>
@@ -870,17 +859,132 @@ function lockApp() {
         renderCaja();
       });
     }
+        let currentWorkMode = 'TALLER';
+    let expandedOrders = {};
+    let highlightedBook = {};
+
+    function setWorkMode(mode) {
+      currentWorkMode = mode;
+      const btnT = document.getElementById('btnModeTaller');
+      const btnE = document.getElementById('btnModeEntrega');
+      const fleetWrap = document.getElementById('printerFleetGrid')?.closest('.panel');
+      if (mode === 'ENTREGA') {
+        if (btnE) { btnE.className = 'btn btn-primary btn-sm'; btnE.style.background = ''; btnE.style.color = ''; }
+        if (btnT) { btnT.className = 'btn btn-sm'; btnT.style.background = 'transparent'; btnT.style.color = 'var(--text-muted)'; }
+        if (fleetWrap) fleetWrap.style.display = 'none';
+      } else {
+        if (btnT) { btnT.className = 'btn btn-primary btn-sm'; btnT.style.background = ''; btnT.style.color = ''; }
+        if (btnE) { btnE.className = 'btn btn-sm'; btnE.style.background = 'transparent'; btnE.style.color = 'var(--text-muted)'; }
+        if (fleetWrap) fleetWrap.style.display = '';
+      }
+      renderProductionQueue();
+    }
+
+    function toggleOrderExpand(key) {
+      expandedOrders[key] = !expandedOrders[key];
+      renderProductionQueue();
+    }
+
+    function editOrderNote(key) {
+      const item = productionQueue.find(p => p._key === key);
+      if (!item) return;
+      const nota = prompt('Nota rápida del pedido (ej. Prima de Mayli, Lunes, Horario...):', item.nota || '');
+      if (nota !== null) {
+        db.ref(`produccion/${key}/nota`).set(nota.trim());
+      }
+    }
+
+    function registerOrderAbono(key) {
+      const item = productionQueue.find(p => p._key === key);
+      if (!item) return;
+      const total = parseFloat(item.total) || 0;
+      const abonadoActual = item.pagado ? total : (parseFloat(item.abonado) || 0);
+      const resta = Math.max(0, total - abonadoActual);
+      const valStr = prompt(`Total: $${total.toFixed(2)} | Abonado: $${abonadoActual.toFixed(2)} | Resta: $${resta.toFixed(2)}\n\n¿Cuánto abona o paga el cliente ahora? ($ MXN):`, resta > 0 ? resta.toFixed(2) : '');
+      if (valStr === null) return;
+      const monto = parseFloat(valStr.replace(/[^0-9.]/g, '')) || 0;
+      if (monto <= 0) return;
+
+      const nuevoAbono = Math.min(total, abonadoActual + monto);
+      const quedaPagado = nuevoAbono >= total - 0.01;
+
+      db.ref(`produccion/${key}`).update({
+        abonado: nuevoAbono,
+        pagado: quedaPagado
+      });
+
+      if (typeof db !== 'undefined') {
+        db.ref('caja_movimientos').push({
+          folio: item.folio || '#DI-TALLER',
+          cliente: item.cliente || 'Cliente',
+          concepto: quedaPagado ? `Liquidación pedido ${item.folio || ''}` : `Anticipo/Abono pedido ${item.folio || ''}`,
+          monto: monto,
+          fecha: new Date().toISOString().slice(0, 10),
+          hora: new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })
+        });
+      }
+    }
+
+    function setBookStep(orderKey, bookIdx, newStep, extraData = {}) {
+      const item = productionQueue.find(p => p._key === orderKey);
+      if (!item || !Array.isArray(item.libros) || !item.libros[bookIdx]) return;
+      const updatedBooks = item.libros.map((b, i) => i === bookIdx ? { ...b, step: newStep, ...extraData } : b);
+
+      const allReady = updatedBooks.every(b => b.step === 'COTEJADO' || b.step === 'ENGARGOLADO' || b.step === 'ENTREGADO');
+      const updates = { libros: updatedBooks };
+      if (allReady && item.estado === 'EN_PROCESO') {
+        updates.estado = 'LISTO';
+      }
+
+      if (newStep === 'COTEJADO') {
+        const bk = item.libros[bookIdx];
+        if (bk && bk.printedOn) {
+          registerBookPrintedOnPrinter(bk.printedOn);
+        }
+        const nextIdx = updatedBooks.findIndex((b, i) => i > bookIdx && (!b.step || b.step === 'PEDIDO'));
+        if (nextIdx !== -1) {
+          highlightedBook[orderKey] = nextIdx;
+        } else {
+          delete highlightedBook[orderKey];
+        }
+      }
+
+      db.ref(`produccion/${orderKey}`).update(updates);
+    }
+
+    function markAllBooksEngargolado(orderKey) {
+      const item = productionQueue.find(p => p._key === orderKey);
+      if (!item || !Array.isArray(item.libros)) return;
+      const updatedBooks = item.libros.map(b => ({ ...b, step: b.step === 'ENTREGADO' ? 'ENTREGADO' : 'ENGARGOLADO' }));
+      db.ref(`produccion/${orderKey}`).update({
+        libros: updatedBooks,
+        estado: 'LISTO'
+      });
+    }
+
+    function toggleBookDelivered(orderKey, bookIdx) {
+      const item = productionQueue.find(p => p._key === orderKey);
+      if (!item || !Array.isArray(item.libros) || !item.libros[bookIdx]) return;
+      const cur = item.libros[bookIdx].step;
+      const nextStep = cur === 'ENTREGADO' ? 'ENGARGOLADO' : 'ENTREGADO';
+      const updatedBooks = item.libros.map((b, i) => i === bookIdx ? { ...b, step: nextStep } : b);
+      db.ref(`produccion/${orderKey}/libros`).set(updatedBooks);
+    }
     function renderProductionQueue() {
       const box = document.getElementById('productionList');
+      if (!box) return;
       const catFilter = document.getElementById('filterProdCat').value;
       const stFilter = document.getElementById('filterProdStatus').value;
-      const q = document.getElementById('searchProd').value.toLowerCase();
+      const q = (document.getElementById('searchProd')?.value || '').toLowerCase().trim();
 
       const list = productionQueue.filter(p => {
         if (p.estado === 'ENTREGADO') return false;
         if (stFilter && p.estado !== stFilter) return false;
         if (catFilter !== 'ALL' && p.categoria !== catFilter) return false;
-        if (q && !`${p.cliente} ${p.folio} ${p.resumen}`.toLowerCase().includes(q)) return false;
+        if (q) {
+          const searchBlob = `${p.cliente || ''} ${p.folio || ''} ${p.semestre || ''} ${p.grupo || ''} ${p.telefono || ''} ${p.nota || ''} ${p.resumen || ''}`.toLowerCase();
+          if (!searchBlob.includes(q)) return false;
+        }
         return true;
       });
 
@@ -889,118 +993,262 @@ function lockApp() {
         return;
       }
 
-          box.innerHTML = list.map(p => {
-      const booksArr = Array.isArray(p.libros) && p.libros.length
-        ? p.libros
-        : ((p.pdfKey || p.pdfUrl) ? [{ titulo: p.resumen || 'Libro', pdfKey: p.pdfKey || '', pdfUrl: p.pdfUrl || '', modo: p.modo || 'BN', paginas: p.paginas || 0 }] : []);
+      const activePrinters = (Array.isArray(printerFleet) && printerFleet.length)
+        ? printerFleet
+        : [{ id: 'def1', alias: 'HP PageWide Pro 477' }, { id: 'def2', alias: 'HP OfficeJet Pro X476 #1' }, { id: 'def3', alias: 'HP OfficeJet Pro X476 #2' }];
 
-      let booksPrintHtml = '';
-      if (booksArr.length) {
-        booksPrintHtml = booksArr.map((bk, idx) => {
-          const isColor = String(bk.modo || '').toUpperCase().includes('COLOR');
-          if (isColor) {
-            return `<button class="btn btn-purple btn-sm" onclick="printLocalBookAction('${p._key}', ${idx}, 'FULL')">🖨️ Imprimir Color: ${bk.titulo}</button>`;
-          }
+      box.innerHTML = list.map(p => {
+        const booksArr = Array.isArray(p.libros) && p.libros.length
+          ? p.libros
+          : ((p.pdfKey || p.pdfUrl) ? [{ titulo: p.resumen || 'Archivo', pdfKey: p.pdfKey || '', pdfUrl: p.pdfUrl || '', modo: p.modo || 'BN', paginas: p.paginas || 0, step: p.step || 'PEDIDO' }] : []);
+
+        const totalBooks = booksArr.length;
+        const doneBooks = booksArr.filter(b => b.step === 'COTEJADO' || b.step === 'ENGARGOLADO' || b.step === 'ENTREGADO').length;
+        const engargoladosCount = booksArr.filter(b => b.step === 'ENGARGOLADO' || b.step === 'ENTREGADO').length;
+        const entregadosCount = booksArr.filter(b => b.step === 'ENTREGADO').length;
+
+        const total = parseFloat(p.total) || 0;
+        const abonado = p.pagado ? total : (parseFloat(p.abonado) || 0);
+        const resta = Math.max(0, total - abonado);
+        const isExpanded = expandedOrders[p._key] !== undefined ? expandedOrders[p._key] : (currentWorkMode === 'ENTREGA');
+
+        let payBadge = '';
+        if (p.pagado || resta <= 0.01) {
+          payBadge = `<span class="badge badge-online" style="font-size:11px;">✅ PAGADO ($${total.toFixed(2)})</span>`;
+        } else if (abonado > 0) {
+          payBadge = `<span class="badge" style="background:rgba(245,158,11,0.2); color:#fbbf24; font-size:11px;">💰 Anticipo $${abonado.toFixed(2)} | Resta $${resta.toFixed(2)}</span>`;
+        } else {
+          payBadge = `<span class="badge" style="background:rgba(239,68,68,0.2); color:#fca5a5; font-size:11px;">⏳ Pendiente $${total.toFixed(2)}</span>`;
+        }
+
+        const semInfo = (p.semestre || p.grupo) ? `<span class="badge" style="background:rgba(56,189,248,0.15); color:#38bdf8;">🎓 ${p.semestre ? p.semestre + '° Sem' : ''} ${p.grupo ? 'Gpo ' + p.grupo : ''}</span>` : '';
+        const telInfo = p.telefono ? `<span style="font-size:11px; color:var(--text-muted);">📱 ${p.telefono}</span>` : '';
+        const notaHtml = p.nota ? `<div style="margin-top:4px; font-size:12px; color:#fde047; background:rgba(250,204,21,0.1); border-left:3px solid #eab308; padding:3px 8px; border-radius:4px;">📝 ${p.nota}</div>` : '';
+
+        if (currentWorkMode === 'ENTREGA') {
+          const deliveryRows = booksArr.length ? booksArr.map((bk, idx) => {
+            const isEnt = bk.step === 'ENTREGADO';
+            const isColor = String(bk.modo || '').toUpperCase().includes('COLOR');
+            return `
+              <div onclick="toggleBookDelivered('${p._key}', ${idx})" style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 12px; margin-bottom:6px; border-radius:10px; cursor:pointer; border:1px solid ${isEnt ? 'rgba(52,211,153,0.45)' : 'var(--border)'}; background:${isEnt ? 'rgba(16,185,129,0.12)' : 'rgba(15,23,42,0.65)'};">
+                <div style="display:flex; align-items:center; gap:10px;">
+                  <span style="font-size:18px;">${isEnt ? '☑️' : '⬜'}</span>
+                  <div>
+                    <div style="font-size:13px; font-weight:700; color:${isEnt ? '#6ee7b7' : '#f8fafc'}; ${isEnt ? 'text-decoration:line-through;' : ''}">#${idx + 1} ${bk.titulo}</div>
+                    <div style="font-size:11px; color:var(--text-muted);">${isColor ? '🎨 Todo Color' : '🖨️ B/N + Portada Color'} • Estatus: ${bk.step || 'PEDIDO'}</div>
+                  </div>
+                </div>
+                <span class="badge" style="background:${isEnt ? 'rgba(16,185,129,0.25)' : 'rgba(255,255,255,0.08)'}; color:${isEnt ? '#34d399' : '#cbd5e1'};">${isEnt ? 'Entregado' : 'Tocar p/ entregar'}</span>
+              </div>
+            `;
+          }).join('') : `<p style="font-size:13px; color:var(--text-muted); white-space:pre-line;">${p.resumen || ''}</p>`;
+
           return `
-            <div style="display:inline-flex; flex-wrap:wrap; gap:4px; align-items:center; background:rgba(15,23,42,0.75); padding:4px 8px; border-radius:8px; border:1px solid #334155;">
-              <span style="font-size:11px; color:#cbd5e1; font-weight:600; margin-right:4px;">📘 ${bk.titulo}:</span>
-              <button class="btn btn-warning btn-sm" onclick="printLocalBookAction('${p._key}', ${idx}, 'PORTADA')">1. Portada Color (1-2)</button>
-              <button class="btn btn-primary btn-sm" onclick="printLocalBookAction('${p._key}', ${idx}, 'INTERIOR')">2. Interior B/N (3-Fin)</button>
-            </div>`;
-        }).join('');
-      } else if (p.pdfUrl) {
-        booksPrintHtml = `<a href="${p.pdfUrl}" target="_blank" class="btn btn-purple btn-sm">📄 Abrir PDF</a>`;
-      }
-
-      const printerSelectHtml = `
-        <select id="prSel_${p._key}" style="width:auto; padding:4px 8px; font-size:11px; background:#0f172a; border:1px solid #334155; border-radius:6px; color:#f8fafc;">
-          <option value="HP PageWide Pro 477">🖨️ HP PageWide Pro 477</option>
-          <option value="HP OfficeJet Pro X476 #1">🖨️ HP OfficeJet Pro X476 #1</option>
-          <option value="HP OfficeJet Pro X476 #2">🖨️ HP OfficeJet Pro X476 #2</option>
-          <option value="Epson L3250">🖨️ Epson L3250</option>
-        </select>`;
-
-      return `
-        <div class="order-card ${p.urgencia === 'URGENTE' ? 'urgent' : ''}">
-          <div class="order-header">
-            <div>
-              <strong>${p.folio || '#DI-TALLER'} - ${p.cliente || 'Mostrador'}</strong>
-              <span class="badge" style="margin-left:6px;">${p.categoria || 'TALLER'}</span>
-              ${p.pagado ? '<span class="badge badge-online">💵 PAGADO</span>' : '<span class="badge" style="background:rgba(245,158,11,0.2);color:#fbbf24;">⏳ POR COBRAR</span>'}
+            <div class="order-card" style="border:1px solid rgba(56,189,248,0.3); padding:14px;">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+                <div>
+                  <div style="font-size:16px; font-weight:800; color:#fff;">${p.cliente || 'Cliente'} <span style="font-size:12px; color:var(--text-muted); font-weight:600;">(${p.folio || '#DI-TALLER'})</span></div>
+                  <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:4px;">${semInfo} ${telInfo} ${payBadge}</div>
+                  ${notaHtml}
+                </div>
+                <div style="text-align:right;">
+                  <div style="font-size:12px; color:var(--text-muted);">Entregados</div>
+                  <div style="font-size:16px; font-weight:800; color:#38bdf8;">${entregadosCount} / ${totalBooks || 1}</div>
+                </div>
+              </div>
+              <div style="margin:10px 0;">${deliveryRows}</div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+                <button class="btn btn-sm" style="flex:1; min-width:130px; background:rgba(245,158,11,0.18); color:#fbbf24; border:1px solid rgba(245,158,11,0.35); padding:10px;" onclick="registerOrderAbono('${p._key}')">💰 Registrar Pago/Abono</button>
+                <button class="btn btn-sm" style="background:rgba(255,255,255,0.08); padding:10px;" onclick="editOrderNote('${p._key}')">📝 Nota</button>
+                <button class="btn btn-primary btn-sm" style="flex:2; min-width:180px; padding:10px; font-weight:700;" onclick="deliverOrder('${p._key}')">🤝 Entregar Todo ${resta > 0.01 ? `(Cobrar $${resta.toFixed(2)})` : 'y Cerrar'}</button>
+              </div>
             </div>
-            <strong>$${(parseFloat(p.total) || 0).toFixed(2)}</strong>
+          `;
+        }
+        const printerOptionsHtml = activePrinters.map(pr => `<option value="${pr.alias}">🖨️ ${pr.alias}</option>`).join('');
+
+        let booksListHtml = '';
+        if (booksArr.length) {
+          booksListHtml = booksArr.map((bk, idx) => {
+            const step = bk.step || 'PEDIDO';
+            const isColor = String(bk.modo || '').toUpperCase().includes('COLOR');
+            const isHighlighted = highlightedBook[p._key] === idx;
+
+            let rowBg = 'rgba(15,23,42,0.65)';
+            let rowBorder = '1px solid #334155';
+            let statusPill = '<span class="badge" style="background:rgba(245,158,11,0.15); color:#fbbf24;">🟠 Pedido</span>';
+            let actionBtns = '';
+
+            if (step === 'EN_MAQUINA') {
+              rowBg = 'rgba(245,158,11,0.10)';
+              rowBorder = '1px solid rgba(245,158,11,0.5)';
+              statusPill = `<span class="badge" style="background:rgba(245,158,11,0.25); color:#fde047;">🟡 En Máquina (${bk.printedOn || 'Impresora'})</span>`;
+              actionBtns = `
+                <button class="btn btn-success btn-sm" style="font-weight:700;" onclick="setBookStep('${p._key}', ${idx}, 'COTEJADO')">☑️ Cotejar en Mano</button>
+                <button class="btn btn-sm" style="background:rgba(255,255,255,0.08); font-size:11px;" onclick="openGuidedPrintModal('${p._key}', ${idx})" title="Reimprimir">🔄</button>
+              `;
+            } else if (step === 'COTEJADO') {
+              rowBg = 'rgba(56,189,248,0.10)';
+              rowBorder = '1px solid rgba(56,189,248,0.45)';
+              statusPill = '<span class="badge" style="background:rgba(56,189,248,0.25); color:#7dd3fc;">🔵 Cotejado en Mano</span>';
+              actionBtns = `
+                <button class="btn btn-sm" style="background:#0284c7; color:#fff; font-weight:700;" onclick="setBookStep('${p._key}', ${idx}, 'ENGARGOLADO')">📘 Engargolar</button>
+                <button class="btn btn-sm" style="background:rgba(255,255,255,0.08); font-size:11px;" onclick="openGuidedPrintModal('${p._key}', ${idx})" title="Reimprimir">🔄</button>
+              `;
+            } else if (step === 'ENGARGOLADO' || step === 'ENTREGADO') {
+              rowBg = 'rgba(16,185,129,0.10)';
+              rowBorder = '1px solid rgba(16,185,129,0.45)';
+              statusPill = `<span class="badge badge-online">🟢 ${step === 'ENTREGADO' ? 'Entregado' : 'Engargolado'}</span>`;
+              actionBtns = `
+                <button class="btn btn-sm" style="background:rgba(255,255,255,0.08); font-size:11px;" onclick="openGuidedPrintModal('${p._key}', ${idx})" title="Reimprimir">🔄 Reimprimir</button>
+              `;
+            } else {
+              actionBtns = `
+                <button class="btn ${isColor ? 'btn-purple' : 'btn-primary'} btn-sm" style="font-weight:700;" onclick="openGuidedPrintModal('${p._key}', ${idx})">🖨️ Imprimir Libro</button>
+              `;
+            }
+
+            if (isHighlighted) {
+              rowBorder = '2px solid #38bdf8';
+              rowBg = 'rgba(56,189,248,0.16)';
+            }
+
+            return `
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding:8px 10px; margin-bottom:6px; border-radius:8px; background:${rowBg}; border:${rowBorder}; transition:all .2s;">
+                <div style="display:flex; align-items:center; gap:8px; flex:1; min-width:210px;">
+                  <span style="font-weight:800; font-size:12px; color:#94a3b8; min-width:24px;">#${idx + 1}</span>
+                  <div>
+                    <div style="font-size:13px; font-weight:700; color:#f8fafc;">${bk.titulo}</div>
+                    <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:2px;">
+                      <span style="font-size:11px; color:${isColor ? '#c084fc' : '#94a3b8'}; font-weight:600;">${isColor ? '🎨 Todo Color' : '🖨️ B/N + Portada Color'}</span>
+                      ${statusPill}
+                      ${isHighlighted ? '<span style="font-size:10px; color:#38bdf8; font-weight:800;">⬅ SIGUIENTE</span>' : ''}
+                    </div>
+                  </div>
+                </div>
+                <div style="display:flex; gap:6px; align-items:center;">${actionBtns}</div>
+              </div>
+            `;
+          }).join('');
+        } else if (p.pdfUrl) {
+          booksListHtml = `<a href="${p.pdfUrl}" target="_blank" class="btn btn-purple btn-sm">📄 Abrir PDF</a>`;
+        } else {
+          booksListHtml = `<p style="font-size:13px; color:var(--text-muted); white-space:pre-line;">${p.resumen || ''}</p>`;
+        }
+
+        const canBatchEngargolar = totalBooks > 0 && doneBooks === totalBooks && engargoladosCount < totalBooks;
+
+        return `
+          <div class="order-card ${p.urgencia === 'URGENTE' ? 'urgent' : ''}" style="padding:14px;">
+            <div class="order-header" style="cursor:pointer;" onclick="toggleOrderExpand('${p._key}')">
+              <div>
+                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                  <span style="font-size:13px; color:#38bdf8;">${isExpanded ? '▼' : '▶'}</span>
+                  <strong>${p.folio || '#DI-TALLER'} - ${p.cliente || 'Mostrador'}</strong>
+                  <span class="badge">${p.categoria || 'TALLER'}</span>
+                  ${semInfo} ${payBadge}
+                </div>
+                ${notaHtml}
+              </div>
+              <div style="text-align:right;">
+                <strong>$${total.toFixed(2)}</strong>
+                ${totalBooks > 0 ? `<div style="font-size:11px; color:#38bdf8; font-weight:700;">Progreso: ${doneBooks}/${totalBooks} cotejados • ${engargoladosCount}/${totalBooks} engarg.</div>` : ''}
+              </div>
+            </div>
+
+            ${isExpanded ? `
+              <div style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px; background:rgba(15,23,42,0.5); padding:8px 10px; border-radius:8px;">
+                  <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                    <span style="font-size:11px; color:var(--text-muted); font-weight:600;">Máquina activa:</span>
+                    <select id="prSel_${p._key}" style="width:auto; padding:4px 8px; font-size:11px; background:#0f172a; border:1px solid #334155; border-radius:6px; color:#f8fafc;">${printerOptionsHtml}</select>
+                  </div>
+                  <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                    <button class="btn btn-sm" style="background:rgba(250,204,21,0.15); color:#fde047; border:1px solid rgba(250,204,21,0.3); font-size:11px;" onclick="editOrderNote('${p._key}')">📝 Nota</button>
+                    <button class="btn btn-sm" style="background:rgba(245,158,11,0.15); color:#fbbf24; border:1px solid rgba(245,158,11,0.3); font-size:11px;" onclick="registerOrderAbono('${p._key}')">💰 Abono / Pago</button>
+                    ${canBatchEngargolar ? `<button class="btn btn-sm" style="background:#0284c7; color:#fff; font-weight:700; font-size:11px;" onclick="markAllBooksEngargolado('${p._key}')">📘 Marcar Paquete Engargolado</button>` : ''}
+                  </div>
+                </div>
+                <div>${booksListHtml}</div>
+                <div class="order-actions" style="margin-top:10px; padding-top:10px; border-top:1px dashed var(--border); justify-content:flex-end;">
+                  ${p.estado === 'EN_PROCESO' ? `<button class="btn btn-success btn-sm" onclick="markOrderReady('${p._key}')">✔️ Marcar Pedido Listo</button>` : ''}
+                  <button class="btn btn-primary btn-sm" onclick="deliverOrder('${p._key}')">🤝 Entregar ${resta > 0.01 ? `y Cobrar $${resta.toFixed(2)}` : ''}</button>
+                </div>
+              </div>
+            ` : `
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-top:8px;">
+                <span style="font-size:11px; color:var(--text-muted);">Clic arriba para abrir lista de impresión (${totalBooks} libros)</span>
+                <div style="display:flex; gap:6px;">
+                  <button class="btn btn-sm" style="background:rgba(255,255,255,0.08); font-size:11px;" onclick="toggleOrderExpand('${p._key}')">📂 Abrir Lista</button>
+                  ${p.estado === 'EN_PROCESO' ? `<button class="btn btn-success btn-sm" style="font-size:11px;" onclick="markOrderReady('${p._key}')">✔️ Listo</button>` : ''}
+                </div>
+              </div>
+            `}
           </div>
-          <p style="font-size:13px; color:var(--text-muted); white-space:pre-line;">${p.resumen || ''}</p>
-          <div class="order-actions" style="align-items:center;">
-            ${printerSelectHtml}
-            ${booksPrintHtml}
-            ${p.estado === 'EN_PROCESO' ? `<button class="btn btn-success btn-sm" onclick="markOrderReady('${p._key}')">✔️ Marcar Listo</button>` : ''}
-            <button class="btn btn-primary btn-sm" onclick="deliverOrder('${p._key}')">🤝 Entregar ${p.pagado ? '' : 'y Cobrar'}</button>
-          </div>
-        </div>`;
-    }).join('');
-  }
-  async function printLocalBookAction(orderKey, bookIdx, part) {
-    const item = productionQueue.find(p => p._key === orderKey);
-    if (!item) return;
-    const booksArr = Array.isArray(item.libros) && item.libros.length
-      ? item.libros
-      : [{ titulo: item.resumen || 'Libro', pdfKey: item.pdfKey || '', pdfUrl: item.pdfUrl || '', paginas: item.paginas || 0 }];
-    const bk = booksArr[bookIdx];
-    if (!bk) return;
-
-    const printerName = document.getElementById('prSel_' + orderKey)?.value || 'Impresora Taller';
-
-    try {
-      let bytes = null;
-      if (bk.pdfKey) {
-        const localFile = await getPdfFromIDB(bk.pdfKey);
-        if (!localFile) return alert(`⚠️ El archivo "${bk.titulo}" no está en la memoria local de este navegador. Vincúlalo en Catálogo COBATAB primero.`);
-        bytes = await localFile.arrayBuffer();
-      } else if (bk.pdfUrl) {
-        const res = await fetch(bk.pdfUrl);
-        bytes = await res.arrayBuffer();
-      } else {
-        return alert('⚠️ Este trabajo no tiene un PDF local vinculado.');
-      }
-
-      const srcDoc = await PDFLib.PDFDocument.load(bytes);
-      const totalPages = srcDoc.getPageCount();
-      let finalBytes = bytes;
-      let printedPages = totalPages;
-
-      if (part === 'PORTADA') {
-        const outDoc = await PDFLib.PDFDocument.create();
-        const indices = totalPages >= 2 ? [0, 1] : [0];
-        const pages = await outDoc.copyPages(srcDoc, indices);
-        pages.forEach(pg => outDoc.addPage(pg));
-        finalBytes = await outDoc.save();
-        printedPages = indices.length;
-      } else if (part === 'INTERIOR') {
-        if (totalPages <= 2) return alert('Este archivo solo tiene 2 páginas o menos (ya salieron en la portada).');
-        const outDoc = await PDFLib.PDFDocument.create();
-        const indices = Array.from({ length: totalPages - 2 }, (_, i) => i + 2);
-        const pages = await outDoc.copyPages(srcDoc, indices);
-        pages.forEach(pg => outDoc.addPage(pg));
-        finalBytes = await outDoc.save();
-        printedPages = indices.length;
-      }
-
-      const blob = new Blob([finalBytes], { type: 'application/pdf' });
-      const blobUrl = URL.createObjectURL(blob);
-      const printWin = window.open(blobUrl, '_blank');
-      if (printWin) {
-        printWin.addEventListener('load', () => {
-          setTimeout(() => { try { printWin.print(); } catch(e) {} }, 450);
-        });
-      }
-
-      db.ref('impresoras_stats/' + printerName.replace(/[#.\s]/g, '_')).transaction(curr => (curr || 0) + printedPages);
-    } catch (err) {
-      alert('❌ No se pudo preparar el PDF para imprimir: ' + err.message);
+        `;
+      }).join('');
     }
-  }
+    async function printLocalBookAction(orderKey, bookIdx, part) {
+      const item = productionQueue.find(p => p._key === orderKey);
+      if (!item) return;
+      const booksArr = Array.isArray(item.libros) && item.libros.length
+        ? item.libros
+        : [{ titulo: item.resumen || 'Libro', pdfKey: item.pdfKey || '', pdfUrl: item.pdfUrl || '', paginas: item.paginas || 0 }];
+      const bk = booksArr[bookIdx];
+      if (!bk) return;
 
+      const printerName = document.getElementById('prSel_' + orderKey)?.value || (printerFleet?.[0]?.alias || 'Impresora Taller');
+
+      try {
+        let bytes = null;
+        if (bk.pdfKey) {
+          const localFile = await getPdfFromIDB(bk.pdfKey);
+          if (!localFile) return alert(`⚠️ El archivo "${bk.titulo}" no está en la memoria local de este navegador. Vincúlalo en Catálogo COBATAB primero.`);
+          bytes = await localFile.arrayBuffer();
+        } else if (bk.pdfUrl) {
+          const res = await fetch(bk.pdfUrl);
+          bytes = await res.arrayBuffer();
+        } else {
+          return alert('⚠️ Este trabajo no tiene un PDF local vinculado.');
+        }
+
+        const srcDoc = await PDFLib.PDFDocument.load(bytes);
+        const totalPages = srcDoc.getPageCount();
+        let finalBytes = bytes;
+        let printedPages = totalPages;
+
+        if (part === 'PORTADA') {
+          const outDoc = await PDFLib.PDFDocument.create();
+          const indices = totalPages >= 2 ? [0, 1] :[0];
+          const pages = await outDoc.copyPages(srcDoc, indices);
+          pages.forEach(pg => outDoc.addPage(pg));
+          finalBytes = await outDoc.save();
+          printedPages = indices.length;
+        } else if (part === 'INTERIOR') {
+          if (totalPages <= 2) return alert('Este archivo solo tiene 2 páginas o menos (ya salieron en la portada).');
+          const outDoc = await PDFLib.PDFDocument.create();
+          const indices = Array.from({ length: totalPages - 2 }, (_, i) => i + 2);
+          const pages = await outDoc.copyPages(srcDoc, indices);
+          pages.forEach(pg => outDoc.addPage(pg));
+          finalBytes = await outDoc.save();
+          printedPages = indices.length;
+        }
+
+        const blob = new Blob([finalBytes], { type: 'application/pdf' });
+        const blobUrl = URL.createObjectURL(blob);
+        const printWin = window.open(blobUrl, '_blank');
+        if (printWin) {
+          printWin.addEventListener('load', () => {
+            setTimeout(() => { try { printWin.print(); } catch(e) {} }, 450);
+          });
+        }
+
+        db.ref('impresoras_stats/' + printerName.replace(/[#.\s]/g, '_')).transaction(curr => (curr || 0) + printedPages);
+        setBookStep(orderKey, bookIdx, 'EN_MAQUINA', { printedOn: printerName });
+      } catch (err) {
+        alert('❌ No se pudo preparar el PDF para imprimir: ' + err.message);
+      }
+    }
 
     async function splitInBatches(key) {
       const item = productionQueue.find(p => p._key === key);
@@ -1038,8 +1286,14 @@ function lockApp() {
     function deliverOrder(key) {
       const item = productionQueue.find(p => p._key === key);
       if (!item) return;
-      if (!item.pagado) registerCajaSale(item);
-      db.ref(`produccion/${key}`).update({ estado: 'ENTREGADO', pagado: true });
+      const total = parseFloat(item.total) || 0;
+      const abonado = item.pagado ? total : (parseFloat(item.abonado) || 0);
+      const resta = Math.max(0, total - abonado);
+
+      if (!item.pagado && resta > 0.01) {
+        registerCajaSale({ ...item, total: resta });
+      }
+      db.ref(`produccion/${key}`).update({ estado: 'ENTREGADO', pagado: true, abonado: total });
     }
     function openManualOrderModal() {
       const cliente = prompt('Nombre del cliente en mostrador:');
@@ -1049,9 +1303,120 @@ function lockApp() {
       db.ref('produccion').push({
         folio: '#DI-' + Math.floor(1000 + Math.random() * 9000),
         cliente, resumen, total, categoria: 'COBATAB',
-        estado: 'EN_PROCESO', pagado: false, fechaIngreso: new Date().toISOString().slice(0, 10)
+        estado: 'EN_PROCESO', pagado: false, abonado: 0, fechaIngreso: new Date().toISOString().slice(0, 10)
       });
     }
+    let guidedPrintState = null;
+
+    function openGuidedPrintModal(orderKey, bookIdx) {
+      const item = productionQueue.find(p => p._key === orderKey);
+      if (!item) return;
+      const booksArr = Array.isArray(item.libros) && item.libros.length
+        ? item.libros
+        : [{ titulo: item.resumen || 'Libro', pdfKey: item.pdfKey || '', pdfUrl: item.pdfUrl || '', modo: item.modo || 'BN', paginas: item.paginas || 0 }];
+      const bk = booksArr[bookIdx];
+      if (!bk) return;
+
+      const isColor = String(bk.modo || '').toUpperCase().includes('COLOR');
+      const firstAlias = (Array.isArray(printerFleet) && printerFleet.length) ? printerFleet.at(0).alias : 'Impresora Taller';
+      const printerName = document.getElementById('prSel_' + orderKey)?.value || firstAlias;
+
+      guidedPrintState = { orderKey, bookIdx, bk, isColor, printerName, step: 1 };
+
+      let modal = document.getElementById('guidedPrintModal');
+      if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'guidedPrintModal';
+        modal.style.cssText = 'position:fixed; inset:0; background:rgba(2,6,23,0.85); backdrop-filter:blur(4px); z-index:9999; display:flex; align-items:center; justify-content:center; padding:16px;';
+        document.body.appendChild(modal);
+      }
+      renderGuidedPrintModal();
+      modal.style.display = 'flex';
+    }
+
+    function closeGuidedPrintModal() {
+      const modal = document.getElementById('guidedPrintModal');
+      if (modal) modal.style.display = 'none';
+      guidedPrintState = null;
+    }
+
+    function renderGuidedPrintModal() {
+      const modal = document.getElementById('guidedPrintModal');
+      if (!modal || !guidedPrintState) return;
+      const { bk, isColor, printerName, step } = guidedPrintState;
+
+      if (isColor) {
+        modal.innerHTML = `
+          <div style="background:#0f172a; border:2px solid #a855f7; border-radius:16px; max-width:460px; width:100%; padding:22px; color:#f8fafc; box-shadow:0 20px 50px rgba(0,0,0,0.6);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+              <span class="badge" style="background:rgba(168,85,247,0.25); color:#d8b4fe; font-size:12px;">🎨 LIBRO TODO COLOR (1 SOLO PASO)</span>
+              <button onclick="closeGuidedPrintModal()" style="background:none; border:none; color:#94a3b8; font-size:18px; cursor:pointer;">✕</button>
+            </div>
+            <h3 style="margin:0 0 6px 0; font-size:18px;">${bk.titulo}</h3>
+            <p style="font-size:13px; color:#cbd5e1; margin:0 0 14px 0;">Máquina seleccionada: <strong style="color:#38bdf8;">${printerName}</strong></p>
+            <div style="background:rgba(168,85,247,0.12); border:1px solid rgba(168,85,247,0.4); padding:12px; border-radius:10px; margin-bottom:16px; font-size:13px;">
+              👉 Al presionar el botón se abrirá el PDF completo. Elige <strong>TODO COLOR</strong> en las propiedades de tu impresora.
+            </div>
+            <div style="display:flex; gap:10px; justify-content:flex-end;">
+              <button class="btn btn-sm" style="background:rgba(255,255,255,0.08);" onclick="closeGuidedPrintModal()">Cancelar</button>
+              <button class="btn btn-purple" style="font-weight:700; padding:10px 18px;" onclick="executeGuidedPrintStep('FULL')">🖨️ Imprimir Todo Color</button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (step === 1) {
+        modal.innerHTML = `
+          <div style="background:#0f172a; border:2px solid #f59e0b; border-radius:16px; max-width:460px; width:100%; padding:22px; color:#f8fafc; box-shadow:0 20px 50px rgba(0,0,0,0.6);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+              <span class="badge" style="background:rgba(245,158,11,0.25); color:#fde047; font-size:12px;">🟠 PASO 1 DE 2: PORTADA A COLOR</span>
+              <button onclick="closeGuidedPrintModal()" style="background:none; border:none; color:#94a3b8; font-size:18px; cursor:pointer;">✕</button>
+            </div>
+            <h3 style="margin:0 0 6px 0; font-size:18px;">${bk.titulo}</h3>
+            <p style="font-size:13px; color:#cbd5e1; margin:0 0 14px 0;">Máquina: <strong style="color:#38bdf8;">${printerName}</strong> • Páginas <strong>1 a 2</strong></p>
+            <div style="background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.4); padding:12px; border-radius:10px; margin-bottom:16px; font-size:13px;">
+              🎨 Se recortarán automáticamente las <strong>páginas 1 y 2</strong>.<br>Asegúrate de seleccionar <strong>COLOR</strong> en tu impresora.
+            </div>
+            <div style="display:flex; gap:10px; justify-content:space-between; flex-wrap:wrap;">
+              <button class="btn btn-sm" style="background:rgba(255,255,255,0.08);" onclick="guidedPrintState.step = 2; renderGuidedPrintModal();">Saltar a Interior ➔</button>
+              <button class="btn btn-warning" style="font-weight:700; padding:10px 18px;" onclick="executeGuidedPrintStep('PORTADA')">🖨️ 1. Imprimir Portada (1-2)</button>
+            </div>
+          </div>
+        `;
+      } else {
+        modal.innerHTML = `
+          <div style="background:#0f172a; border:2px solid #38bdf8; border-radius:16px; max-width:460px; width:100%; padding:22px; color:#f8fafc; box-shadow:0 20px 50px rgba(0,0,0,0.6);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+              <span class="badge" style="background:rgba(56,189,248,0.25); color:#7dd3fc; font-size:12px;">🔵 PASO 2 DE 2: INTERIOR B/N</span>
+              <button onclick="closeGuidedPrintModal()" style="background:none; border:none; color:#94a3b8; font-size:18px; cursor:pointer;">✕</button>
+            </div>
+            <h3 style="margin:0 0 6px 0; font-size:18px;">${bk.titulo}</h3>
+            <p style="font-size:13px; color:#cbd5e1; margin:0 0 14px 0;">Máquina: <strong style="color:#38bdf8;">${printerName}</strong> • Páginas <strong>3 hasta el final</strong></p>
+            <div style="background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.4); padding:12px; border-radius:10px; margin-bottom:16px; font-size:13px;">
+              🖨️ Ahora se recortarán de la <strong>página 3 al final</strong>.<br>Asegúrate de cambiar a <strong>BLANCO Y NEGRO / ESCALA DE GRISES</strong>.
+            </div>
+            <div style="display:flex; gap:10px; justify-content:space-between; flex-wrap:wrap;">
+              <button class="btn btn-sm" style="background:rgba(255,255,255,0.08);" onclick="guidedPrintState.step = 1; renderGuidedPrintModal();">⬅ Volver a Portada</button>
+              <button class="btn btn-primary" style="font-weight:700; padding:10px 18px;" onclick="executeGuidedPrintStep('INTERIOR')">🖨️ 2. Imprimir Interior (3-Fin)</button>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    async function executeGuidedPrintStep(part) {
+      if (!guidedPrintState) return;
+      const { orderKey, bookIdx } = guidedPrintState;
+      await printLocalBookAction(orderKey, bookIdx, part);
+      if (part === 'PORTADA' && guidedPrintState) {
+        guidedPrintState.step = 2;
+        renderGuidedPrintModal();
+      } else {
+        closeGuidedPrintModal();
+      }
+    }
+
 
      // ==========================================
   // 6. CATÁLOGO COBATAB PRO + MOTOR LOCAL INDEXEDDB + MINIATURAS
@@ -1529,6 +1894,7 @@ function importExcelCatalog(e) {
     try {
       const wb = XLSX.read(ev.target.result, { type: 'array' });
       const cycle = document.getElementById('cycleSelect').value;
+      const validSems = getCycleSemesters(cycle);
       if (!catalogData[cycle]) catalogData[cycle] = {};
       let count = 0;
 
@@ -1542,14 +1908,15 @@ function importExcelCatalog(e) {
       };
 
       wb.SheetNames.forEach((sheetName, idx) => {
-        const sLower = sheetName.toLowerCase();
+        const sLower = sheetName.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
         let sem = null;
         if (sLower.includes('1') || sLower.includes('prim')) sem = '1';
+        else if (sLower.includes('2') || sLower.includes('segu')) sem = '2';
         else if (sLower.includes('3') || sLower.includes('terc')) sem = '3';
+        else if (sLower.includes('4') || sLower.includes('cuar')) sem = '4';
         else if (sLower.includes('5') || sLower.includes('quin')) sem = '5';
-        else if (idx === 0) sem = '1';
-        else if (idx === 1) sem = '3';
-        else if (idx === 2) sem = '5';
+        else if (sLower.includes('6') || sLower.includes('sext')) sem = '6';
+        else if (validSems[idx]) sem = validSems[idx];
         if (!sem) return;
 
         if (!catalogData[cycle][sem]) catalogData[cycle][sem] = [];
@@ -1557,6 +1924,7 @@ function importExcelCatalog(e) {
         const sheet = wb.Sheets[sheetName];
         const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
         let seccionActual = 'TRONCO';
+        let grupoActual = 'Tronco Común';
 
         rows.forEach(row => {
           if (!Array.isArray(row)) return;
@@ -1576,27 +1944,27 @@ function importExcelCatalog(e) {
 
           const titulo = textos.join(' ').trim();
           if (!titulo) return;
-          const upperT = titulo.toUpperCase();
+          const upperT = titulo.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
-          // Detectar cambio de bloque por banner rojo
           if (upperT.includes('CAPACITACION')) {
             seccionActual = 'CAPACITACIONES';
+            const cleanCap = titulo.replace(/CAPACITACI[ÓO]N(ES)?(\s+PARA\s+EL\s+TRABAJO)?(\s+EN)?[:\-\s]*/i, '').trim();
+            grupoActual = cleanCap || 'Capacitaciones';
             return;
           }
-          if (upperT.includes('SERIE') || upperT.includes('PROPEDEUTIC')) {
-            seccionActual = 'SERIES';
+          if (upperT.includes('TRONCO COMUN') || upperT.includes('FORMACION BASICA')) {
+            seccionActual = 'TRONCO';
+            grupoActual = 'Tronco Común';
             return;
           }
           if (upperT.includes('SEMESTRE') || upperT === 'B/N' || upperT === 'COLOR' || upperT.includes('B/N COLOR')) {
             return;
           }
 
-          // Debe tener al menos 1 precio numérico en la fila
           if (precios.length === 0) return;
 
           const precioBn = precios[0];
           const precioColor = precios.length > 1 ? precios[1] : precios[0];
-          const grupo = seccionActual === 'TRONCO' ? 'Tronco Común' : 'Capacitaciones';
 
           const existente = catalogData[cycle][sem].find(
             b => b.titulo.toUpperCase() === titulo.toUpperCase()
@@ -1606,13 +1974,13 @@ function importExcelCatalog(e) {
             existente.precioBn = precioBn;
             existente.precioColor = precioColor;
             existente.seccion = seccionActual;
-            existente.grupo = grupo;
+            existente.grupo = grupoActual;
           } else {
             catalogData[cycle][sem].push({
               id: 'bk_' + Math.random().toString(36).slice(2, 8),
               titulo: titulo,
               seccion: seccionActual,
-              grupo: grupo,
+              grupo: grupoActual,
               paginas: 100,
               precioBn: precioBn,
               precioColor: precioColor,
@@ -1626,9 +1994,9 @@ function importExcelCatalog(e) {
         });
       });
 
-      if (typeof saveLocal === 'function') saveLocal();
+      saveLocal();
       renderCatalog();
-      alert(`✅ ${count} libros importados desde Excel (1°, 3° y 5° Semestre). Ahora vincula el PDF de cada uno para verificarlos.`);
+      alert(`✅ ${count} libros importados desde Excel al ciclo ${cycle}. Ahora vincula el PDF de cada uno para verificarlos.`);
     } catch (err) {
       console.error(err);
       alert('❌ Error al leer el archivo Excel.');
@@ -1637,7 +2005,6 @@ function importExcelCatalog(e) {
   };
   reader.readAsArrayBuffer(file);
 }
-
 
   function saveCatalogToFirebase() {
     const cycle = document.getElementById('cycleSelect').value;
@@ -1834,10 +2201,147 @@ function importExcelCatalog(e) {
       r.readAsText(file);
     }
 
+    let printerFleet = [
+      { id: 'pr_477', alias: 'HP PageWide Pro 477', status: 'DISPONIBLE', booksCount: 0, restUntil: 0 },
+      { id: 'pr_476a', alias: 'HP OfficeJet Pro X476 #1', status: 'DISPONIBLE', booksCount: 0, restUntil: 0 },
+      { id: 'pr_476b', alias: 'HP OfficeJet Pro X476 #2', status: 'DISPONIBLE', booksCount: 0, restUntil: 0 }
+    ];
+
+    function saveFleet() {
+      saveLocal();
+      if (typeof db !== 'undefined') {
+        db.ref('config_flota').set(printerFleet).catch(() => {});
+      }
+      renderFleetBar();
+      if (typeof renderProductionQueue === 'function') renderProductionQueue();
+    }
+
+    function addPrinterPrompt() {
+      const alias = prompt('Escribe el Alias o nombre de la impresora conectada (ej. HP 477 Principal, HP 476 Izquierda):');
+      if (!alias || !alias.trim()) return;
+      printerFleet.push({
+        id: 'pr_' + Math.random().toString(36).slice(2, 7),
+        alias: alias.trim(),
+        status: 'DISPONIBLE',
+        booksCount: 0,
+        restUntil: 0
+      });
+      saveFleet();
+    }
+
+    function renamePrinter(id) {
+      const p = printerFleet.find(x => x.id === id);
+      if (!p) return;
+      const nuevo = prompt('Nuevo alias para esta impresora:', p.alias);
+      if (nuevo && nuevo.trim()) {
+        p.alias = nuevo.trim();
+        saveFleet();
+      }
+    }
+
+    function deletePrinter(id) {
+      const p = printerFleet.find(x => x.id === id);
+      if (!p) return;
+      if (!confirm(`¿Quitar "${p.alias}" de la lista de impresoras activas?`)) return;
+      printerFleet = printerFleet.filter(x => x.id !== id);
+      saveFleet();
+    }
+
+    function cyclePrinterStatus(id) {
+      const p = printerFleet.find(x => x.id === id);
+      if (!p) return;
+      if (p.status === 'DISPONIBLE') {
+        p.status = 'IMPRIMIENDO';
+      } else if (p.status === 'IMPRIMIENDO') {
+        p.status = 'ENFRIANDO';
+        p.restUntil = Date.now() + 10 * 60 * 1000;
+      } else {
+        p.status = 'DISPONIBLE';
+        p.booksCount = 0;
+        p.restUntil = 0;
+      }
+      saveFleet();
+    }
+
+    function registerBookPrintedOnPrinter(printerAlias) {
+      if (!printerAlias) return;
+      const p = printerFleet.find(x => x.alias === printerAlias || x.id === printerAlias);
+      if (!p) return;
+      p.booksCount = (p.booksCount || 0) + 1;
+      if (p.booksCount >= 3) {
+        p.status = 'ENFRIANDO';
+        p.restUntil = Date.now() + 10 * 60 * 1000;
+        alert(`❄️ Descanso sugerido para "${p.alias}": Ya imprimió ${p.booksCount} libros seguidos. Déjala reposar 10 minutos para cuidar los cabezales.`);
+      } else {
+        p.status = 'IMPRIMIENDO';
+      }
+      saveFleet();
+    }
+
+    function renderFleetBar() {
+      const grid = document.getElementById('printerFleetGrid');
+      if (!grid) return;
+      if (!printerFleet || printerFleet.length === 0) {
+        grid.innerHTML = `<div style="grid-column:1/-1; padding:14px; text-align:center; color:var(--text-muted); border:1px dashed var(--border); border-radius:10px; font-size:13px;">No hay impresoras registradas. Haz clic en <strong>"+ Agregar Impresora"</strong> para dar de alta tu equipo.</div>`;
+        return;
+      }
+      const now = Date.now();
+      grid.innerHTML = printerFleet.map(p => {
+        let statusHtml = '';
+        let borderStyle = 'border-color:rgba(52,211,153,0.35);';
+        if (p.status === 'IMPRIMIENDO') {
+          statusHtml = `<span style="color:#fbbf24; font-weight:700;">🟡 Imprimiendo (${p.booksCount || 0}/3 libros)</span>`;
+          borderStyle = 'border-color:rgba(245,158,11,0.5); background:rgba(245,158,11,0.06);';
+        } else if (p.status === 'ENFRIANDO') {
+          const minsLeft = p.restUntil > now ? Math.ceil((p.restUntil - now) / 60000) : 0;
+          const restLabel = minsLeft > 0 ? `Reposando (${minsLeft} min rest.)` : 'Lista tras reposo (Clic p/ activar)';
+          statusHtml = `<span style="color:#38bdf8; font-weight:700;">❄️ ${restLabel}</span>`;
+          borderStyle = 'border-color:rgba(56,189,248,0.5); background:rgba(56,189,248,0.07);';
+        } else {
+          statusHtml = `<span style="color:#34d399; font-weight:700;">🟢 Disponible (${p.booksCount || 0}/3 libros)</span>`;
+        }
+        return `
+          <div class="printer-card" style="${borderStyle} cursor:pointer; transition:all .2s;" onclick="cyclePrinterStatus('${p.id}')" title="Clic para cambiar estado: Disponible → Imprimiendo → Enfriando 10m">
+            <div class="printer-top" style="gap:6px;">
+              <span style="font-weight:700;">🖨️ ${p.alias}</span>
+              <div style="display:flex; gap:4px;" onclick="event.stopPropagation()">
+                <button class="btn btn-sm" style="padding:2px 6px; font-size:11px; background:rgba(255,255,255,0.08);" onclick="renamePrinter('${p.id}')" title="Cambiar Alias">✏️</button>
+                <button class="btn btn-sm" style="padding:2px 6px; font-size:11px; background:rgba(239,68,68,0.18); color:#fca5a5;" onclick="deletePrinter('${p.id}')" title="Quitar Impresora">✕</button>
+              </div>
+            </div>
+            <p style="font-size:12px; margin-top:4px;">${statusHtml}</p>
+            <p style="font-size:10px; color:var(--text-muted); margin-top:2px;">Clic en tarjeta para cambiar estado</p>
+          </div>
+        `;
+      }).join('');
+    }
+
     // =========================================================
     // 8. INICIALIZACIÓN GENERAL AL DESBLOQUEAR
     // =========================================================
+        function saveLocal() {
+      try {
+        localStorage.setItem('distinction_admin_backup_v5', JSON.stringify({
+          catalogData,
+          productionQueue,
+          webOrders,
+          tramitesList,
+          printerFleet: typeof printerFleet !== 'undefined' ? printerFleet : []
+        }));
+      } catch (e) { console.warn('No se pudo guardar en localStorage:', e); }
+    }
+
     function initDashboard() {
+      const localCache = localStorage.getItem('distinction_admin_backup_v5');
+      if (localCache) {
+        try {
+          const cached = JSON.parse(localCache);
+          if (cached.catalogData && Object.keys(cached.catalogData).length) catalogData = cached.catalogData;
+          if (Array.isArray(cached.tramitesList)) tramitesList = cached.tramitesList;
+          if (Array.isArray(cached.printerFleet)) printerFleet = cached.printerFleet;
+        } catch (e) { console.warn('Cache local no válido'); }
+      }
+
       db.ref('config_seguridad/pin').once('value', s => { if (s.val()) MASTER_PIN = String(s.val()); });
       db.ref('config_marca').once('value', s => {
         const m = s.val();
@@ -1848,6 +2352,15 @@ function importExcelCatalog(e) {
         if (m.whatsapp) document.getElementById('cfgWhatsapp').value = m.whatsapp;
         if (m.ubicacion) document.getElementById('cfgLocation').value = m.ubicacion;
         document.getElementById('headerSlogan').textContent = `${m.slogan || ''} • ${m.ubicacion || ''}`;
+        if (m.banners) {
+          cardBannersCache = { ...cardBannersCache, ...m.banners };
+          renderCardBannerPreviews();
+        }
+        if (m.badges) {
+          if (m.badges.cobatab) document.getElementById('badgeCobatab').value = m.badges.cobatab;
+          if (m.badges.docs) document.getElementById('badgeDocs').value = m.badges.docs;
+          if (m.badges.stickers) document.getElementById('badgeStickers').value = m.badges.stickers;
+        }
       });
       db.ref('config_tarifas').once('value', s => {
         const t = s.val();
@@ -1879,12 +2392,30 @@ function importExcelCatalog(e) {
         }
         renderTramitesAdmin();
       });
-      db.ref('catalogo_cobatab').once('value', s => { catalogData = s.val() || {}; renderCatalog(); });
+      db.ref('catalogo_cobatab').once('value', s => {
+        const cloudCat = s.val();
+        if (cloudCat && Object.keys(cloudCat).length) {
+          catalogData = cloudCat;
+          saveLocal();
+        }
+        syncCycleSelectorOptions();
+        renderCatalog();
+      });
       const savedQr = localStorage.getItem('distinction_qr_url');
       if (savedQr) { document.getElementById('qrUrlInput').value = savedQr; generateQR(); }
+      if (typeof renderFleetBar === 'function') renderFleetBar();
+            db.ref('config_flota').once('value', s => {
+        if (Array.isArray(s.val()) && s.val().length) {
+          printerFleet = s.val();
+          saveLocal();
+          renderFleetBar();
+        }
+      });
+
       loadWebOrders();
       loadProductionQueue();
     }
+
   </script>
 </body>
 </html>
