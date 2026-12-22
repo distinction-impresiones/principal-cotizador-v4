@@ -242,21 +242,24 @@
             <option value="DOCUMENTO">📄 Documentos</option>
             <option value="IMAGEN_STICKER">🎨 Stickers / Imágenes</option>
           </select>
-          <select id="filterProdStatus" onchange="renderProductionQueue()" style="width:auto; font-size:12px;">
-            <option value="EN_PROCESO">En Proceso (Sin Entregar)</option>
-            <option value="LISTO">Listos para Entregar</option>
-          </select>
+                      <select id="filterProdStatus" onchange="renderProductionQueue()" style="width:auto; font-size:12px;">
+              <option value="">Todos los activos</option>
+              <option value="EN_PROCESO">En Proceso (Sin Entregar)</option>
+              <option value="LISTO">Listos para Entregar</option>
+            </select>
         </div>
       </div>
       <div style="margin-bottom:14px;">
         <input type="text" id="searchProd" placeholder="🔍 Buscar por cliente, folio (#DI-...), semestre, grupo, teléfono o nota..." onkeyup="renderProductionQueue()">
       </div>
 
-        <div id="productionList">
-          <p style="text-align:center; color:var(--text-muted); padding:24px;">No hay pedidos activos en cola.</p>
-        </div>
-      </div>
+           <div id="productionList">
+      <p style="text-align:center; color:var(--text-muted); padding:24px;">No hay pedidos activos en cola.</p>
     </div>
+  </div>
+</div>
+</div>
+
 
     <!-- PESTAÑA 2: BANDEJA WEB -->
     <div id="tabWeb" class="tab-content">
